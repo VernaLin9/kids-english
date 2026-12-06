@@ -73,7 +73,7 @@ function renderTeachEn(setKey) {
     setTimeout(() => speakWord(w), 300);
     const parts = typeof SYLLABLES !== "undefined" && SYLLABLES[w] ? SYLLABLES[w].split("·") : null; // SYLLABLES 是 "sev·en" 字串
     const en = syllableEl(w, "div", { class: "tc-word__en" });
-    return el("div", { class: "tc-word" }, stage, en,
+    return el("div", { class: "tc-word" }, stage, en, picReportBtn(w),
       rubyEl(info.zh || "", info.bopo || "", "div", { class: "tc-word__zh" }),
       el("button", { class: "btn btn--ghost btn--full", onclick: () => speakWord(w) }, t("🔊 再聽一次")),
       phonicsEl(w), imageMemEl(w, en),

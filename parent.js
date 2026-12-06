@@ -272,7 +272,7 @@ function renderParentDashboard() {
   const app = el("main", { class: "app" });
 
   const kidNames = Object.keys(STORE.profiles);
-  app.append(recordsButton(STORE.active), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/notebook") }, "📒 聯絡簿"));
+  app.append(recordsButton(STORE.active), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/notebook") }, "📒 聯絡簿"), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/picreports") }, `🚩 圖示回報${picReportList().filter(r => !r.fixed).length ? "（" + picReportList().filter(r => !r.fixed).length + "）" : ""}`));
   app.appendChild(el("div", { class: "section__title" }, "👤 小孩"));
   if (!kidNames.length) app.appendChild(el("div", { class: "empty" }, "還沒有小孩，先在下面新增"));
   const list = el("div", { class: "kid-grid" });
@@ -534,6 +534,8 @@ function route() {
       view = renderParentGate();
     } else if (path[1] === "notebook") {
       view = renderNotebook();
+    } else if (path[1] === "picreports") {
+      view = renderPicReports();
     } else if (path[1] === "records") {
       view = renderParentRecords(query.k, query.s);
     } else if (path[1] === "log" && path[2]) {

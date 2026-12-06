@@ -241,7 +241,8 @@ function renderFlashcard(setKey) {
     front.replaceChildren(
       stage,
       syllableEl(w, "div", { class: "flashcard__en" }),
-      el("div", { class: "flashcard__hint" }, t("點卡片看中文"))
+      el("div", { class: "flashcard__hint" }, t("點卡片看中文")),
+      picReportBtn(w)
     );
     back.replaceChildren(
       el("div", { class: "flashcard__emoji" }, info.emoji),

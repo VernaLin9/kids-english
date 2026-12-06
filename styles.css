@@ -3273,3 +3273,14 @@ body { background: var(--bg); background-attachment: scroll; color: var(--ink); 
 .note-form input:not([type=checkbox]), .note-form textarea { width: 100%; }
 .note-text { white-space: pre-wrap; }
 .note-photo { display: block; max-width: 100%; max-height: 22rem; object-fit: contain; }
+
+/* 🖼️ 自畫單字圖、🚩 圖不對回報（12/6） */
+.word-pic-wrap { display: inline-flex; vertical-align: middle; line-height: 1; }
+.word-pic { display: block; }
+.pic-report { margin: 8px auto 0; display: block; min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--line, #e3dccf); background: #fff; color: #8a8178; font-size: 15px; }
+.pic-report-row { display: grid; grid-template-columns: 56px 1fr auto; grid-template-areas: "pic w btn" "pic meta btn"; gap: 2px 10px; align-items: center; background: #fff; border: 1px solid var(--line, #e3dccf); border-radius: 12px; padding: 10px; margin: 8px 0; }
+.pic-report-row__pic { grid-area: pic; font-size: 40px; text-align: center; }
+.pic-report-row__w { grid-area: w; font-weight: 700; }
+.pic-report-row__meta { grid-area: meta; font-size: 14px; color: #8a8178; }
+.pic-report-row .btn { grid-area: btn; }
+.pic-report-row--fixed { opacity: .55; }
