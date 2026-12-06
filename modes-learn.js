@@ -124,12 +124,12 @@ function learnCard(item) {
   return el("div", { class: "l-card__main" }, rubyEl(c.zh, c.bopo, "div", { class: "l-card__char" }),
     el("div", { class: "l-card__meta" }, t(`${radicalLabel(c.radical)}部・${c.strokes}畫`)), rubyEl(c.word, c.wordBopo, "div", { class: "l-card__zh" }));
 }
-function learnQuestion(item, focus, subject) {
+function learnQuestion(item, focus, subject, recall = false) {
   if (item.kind === "en") {
     const w = item.key, info = WORDS[w];
     const fromFocus = shuffle(focus.filter(f => f.key !== w).map(f => f.key)).slice(0, 2);
     const ds = [...new Set([...fromFocus, ...distractors(w)])].filter(x => x !== w).slice(0, 3);
-    if (Math.random() < 0.6) {
+    if (recall || Math.random() < 0.6) {
       return { item, key: w, subject, prompt: el("span", { class: "g-prompt__inner" }, el("span", { class: "g-prompt__emoji" }, info.emoji || ""), rubyEl(info.zh, info.bopo, "span")),
         say: () => speakZh(info.zh), sayAnswer: () => speak(info.speak || w),
         options: shuffle([w, ...ds]).map(x => ({ node: el("span", { class: "g-opt__en", "data-nobopo": "1" }, x), ok: x === w })) };
@@ -146,7 +146,7 @@ function learnQuestion(item, focus, subject) {
       options: shuffle([w.bopo, ...variants]).map(b => ({ node: bopoWordEl(b, { class: "bopo-word--sm" }), ok: b === w.bopo })) };
   }
   const c = item.c;
-  const pool = shuffle([...new Set([...c.confuse.split(""), ...focus.map(f => f.c.zh)])].filter(z => z !== c.zh)).slice(0, 3);
+  const pool = [...new Set([...shuffle([...(c.confuse || "")]), ...shuffle(focus.map(f => f.c.zh))])].filter(z => z !== c.zh).slice(0,3);
   return { item, key: c.zh, subject, prompt: charPromptEl(c, true), say: () => speakZh(c.word), sayAnswer: () => speakZh(`${c.zh}，${c.word}`),
     options: shuffle([c.zh, ...pool]).map(z => ({ node: el("span", { class: "g-opt__char", "data-nobopo": "1" }, z), ok: z === c.zh })) };
 }

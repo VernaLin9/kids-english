@@ -261,18 +261,18 @@ function gradePicker(current, onPick) {
       el("button", { class: `grade-picker__btn ${g === current ? "grade-picker__btn--on" : ""}`, onclick: () => onPick(g) }, info.name)));
 }
 
-function renderParentDashboard() {
+function renderParentSettings() {
   const root = el("div", { "data-nobopo": "" });
   const header = el("header", { class: "header" },
-    el("button", { class: "header__back", onclick: () => navigate("#/"), "aria-label": "回首頁" }, "←"),
-    el("div", { class: "header__title" }, "👪 家長模式"),
+    el("button", { class: "header__back", onclick: () => navigate("#/parent"), "aria-label": "回家長首頁" }, "←"),
+    el("div", { class: "header__title" }, "⚙️ 家長設定"),
     el("button", { class: "parent-exit", onclick: () => { parentSession = false; navigate("#/"); } }, "離開")
   );
   root.appendChild(header);
   const app = el("main", { class: "app" });
 
   const kidNames = Object.keys(STORE.profiles);
-  app.append(recordsButton(STORE.active), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/notebook") }, "📒 聯絡簿"), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/picreports") }, `🚩 圖示回報${picReportList().filter(r => !r.fixed).length ? "（" + picReportList().filter(r => !r.fixed).length + "）" : ""}`));
+  kidNames.forEach(name => app.append(...[finalExamSettings(name),unmatchedSettings(name)].filter(Boolean)));
   app.appendChild(el("div", { class: "section__title" }, "👤 小孩"));
   if (!kidNames.length) app.appendChild(el("div", { class: "empty" }, "還沒有小孩，先在下面新增"));
   const list = el("div", { class: "kid-grid" });
@@ -517,6 +517,7 @@ function renderParentKidDetail(name) {
 const ZH_VERTICAL_RE = /^#\/(zh\/|zhplay\/|bopo|tonedrill|zhsheet\/|midpaper\/(g1zh|g2zh|zh10))/;
 function route() {
   if (typeof examRouteGuard === "function" && examRouteGuard()) return; // 📝 考到一半：先問要不要離開／接回寫到一半的考卷
+  missionAnswerScope = null;
   applySettings();
   document.body.classList.toggle("zh-v", ZH_VERTICAL_RE.test(location.hash));
   // Profile gate first — except for parent mode (PIN gate) which works without active child
@@ -528,6 +529,9 @@ function route() {
   const { path, query } = parseHash();
   let view;
   if (path.length === 0) { view = renderHome(); touchProfileVisit(); }
+  else if (path[0] === "subject" && ["en","zh","math"].includes(path[1])) view = renderSubjectPage(path[1]);
+  else if (path[0] === "mission") view = renderMissionRoute(path[1], query);
+  else if (["games","game","night","quest"].includes(path[0]) && !playgroundOpen(getProfile())) view = renderHome(true);
   else if (path[0] === "profile") view = renderProfilePage();
   else if (path[0] === "parent") {
     if (!parentSession) {
@@ -536,6 +540,8 @@ function route() {
       view = renderNotebook();
     } else if (path[1] === "picreports") {
       view = renderPicReports();
+    } else if (path[1] === "settings") {
+      view = renderParentSettings();
     } else if (path[1] === "records") {
       view = renderParentRecords(query.k, query.s);
     } else if (path[1] === "log" && path[2]) {

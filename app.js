@@ -120,7 +120,7 @@ function logAnswer(subj, key, ok) {
   const last = p.log[p.log.length - 1];
   if (ok && last && last[3] === k && last[2] === page && last[4] === 0 && now - last[0] < 120000) return; // 答錯後改對：只算第一次的作答
   logLastAt = now;
-  p.log.push([now, subj, page, k, ok ? 1 : 0, gap, logRushFlag ? 1 : 0]);
+  p.log.push([now, subj, page, k, ok ? 1 : 0, gap, logRushFlag ? 1 : 0, missionAnswerScope || undefined]);
   logRushFlag = false;
   if (p.log.length > LOG_MAX) p.log = p.log.slice(-LOG_MAX);
 }
@@ -629,6 +629,8 @@ const backHashFor = (setKey) => {
 
 // === Header ===
 const renderHeader = (title, { back = "#/", progress = "", streak = null } = {}) => {
+  const missionId = parseHash().query.mission;
+  if (missionId) back = missionUrl({ id: missionId });
   const left = back
     ? el("button", { class: "header__back", onclick: () => navigate(back), "aria-label": "回上一頁" }, "←")
     : el("div", { class: "header__back", style: "background: var(--accent-soft);" }, "📚");
@@ -873,7 +875,7 @@ function renderReviewPicks(profile, { custom = true } = {}) {
 }
 
 let HOME_EN_WEEK = null; // 首頁英文卡現在看哪一週（null＝本週；換頁回來還記得，重新打開網頁回到本週）
-function renderHome() {
+function renderSubjectPage(subject) {
   const profile = getProfile();
   const progress = profile?.progress || {};
   const cw = getCurrentWeek();
@@ -882,38 +884,9 @@ function renderHome() {
   const totalWords = Object.keys(WORDS).length;
   const pct = Math.round((masteredCount / totalWords) * 100);
 
-  const root = el("div", {});
-  root.appendChild(renderHeader(`Hi ${profile?.name || STORE.active || "👤"}`, { back: null }));
-  const app = el("main", { class: "app home-page" });
-
-  const resume = examResumeCard(); if (resume) app.appendChild(resume);
-  app.appendChild(renderExamAgenda(profile));
-  // 狀態列：誰在練習 / 年級 / 星星（都可以點）
-  app.appendChild(el("div", { class: "status-bar" },
-    el("button", { class: "status-chip", onclick: () => navigate("#/profile") }, `👤 ${STORE.active || ""}`, el("span", { class: "status-chip__more" }, "›")),
-    el("button", { class: "status-chip", onclick: openSettingsSheet }, `📚 ${GRADES[CURRENT_GRADE].name}`, el("span", { class: "status-chip__more" }, "›")),
-    el("div", { class: "status-chip status-chip--star" }, `⭐ ${profile?.stars || 0}`)
-  ));
-
-  // 科目：英文 / 國語 / 數學（這個年級有資料的科目才顯示）
-  const subjects = [["en", "🔤 英文"], ...(ZH ? [["zh", "ㄅ 國語"]] : []), ...(MATH ? [["math", "➕ 數學"]] : [])];
-  const subject = subjects.some(([id]) => id === profile?.subject) ? profile.subject : "en";
-  if (subjects.length > 1) {
-    app.appendChild(el("div", { class: `subject-tabs subject-tabs--${subjects.length}` },
-      subjects.map(([id, label]) =>
-        el("button", { class: `subject-tab subject-tab--${id} ${subject === id ? "subject-tab--on" : ""}`, onclick: () => { if (profile) { profile.subject = id; saveStore(); } route(); } }, t(label)))));
-  }
-  app.dataset.subject = subject;
-  // 🌟 今天這樣學：①學一學 ②練一練 ③考考看（家長：不要只有考試，也要有教學）
-  const plan = typeof renderTodayPlan === "function" ? renderTodayPlan(subject) : null;
-  if (plan) app.appendChild(plan);
-  const more = el("details", { class: "home-more" }, el("summary", {}, t("更多練習")));
-  app.appendChild(more);
-  // 🎮 遊樂場（英文、國語都能玩）
-  more.appendChild(el("button", { class: "g-home", onclick: () => navigate(`#/games?s=${subject}`) },
-    el("span", { class: "g-home__emoji" }, "🎮"),
-    el("span", { class: "g-home__text" }, t("遊戲"), el("span", { class: "g-home__sub" }, t("陀螺對戰・養寵物・夜市（跟著要考的那一課）"))),
-    el("span", { class: "g-home__go" }, "▶")));
+  const root = el("div", {}, renderHeader(EXAM_SUBJECTS[subject] + "・全部練習"));
+  const app = el("main", { class: "app home-page", "data-subject": subject });
+  const more = app;
   if (subject === "zh" || subject === "math") {
     more.appendChild(subject === "zh" ? renderZhHomeSection() : renderMathHomeSection());
     root.appendChild(app);
@@ -925,7 +898,7 @@ function renderHome() {
   const pickWeek = HOME_EN_WEEK != null ? WEEKS.find(w => w.num === HOME_EN_WEEK) : null;
   const wk = pickWeek || realWeek;
   const wi = WEEKS.indexOf(wk);
-  const goWeek = n => { HOME_EN_WEEK = n === realWeek.num ? null : n; route(); $(".home-more").open = true; };
+  const goWeek = n => { HOME_EN_WEEK = n === realWeek.num ? null : n; route(); };
   const arrow = (dir, label) => { const w = WEEKS[wi + dir]; return el("button", { class: "wk-nav__btn", disabled: !w, "aria-label": label, onclick: () => w && goWeek(w.num) }, dir < 0 ? "‹" : "›"); };
   const hero = el("section", { class: "hero" },
     el("div", { class: "wk-nav" }, arrow(-1, "上一週"),

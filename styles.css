@@ -3284,3 +3284,59 @@ body { background: var(--bg); background-attachment: scroll; color: var(--ink); 
 .pic-report-row__meta { grid-area: meta; font-size: 14px; color: #8a8178; }
 .pic-report-row .btn { grid-area: btn; }
 .pic-report-row--fixed { opacity: .55; }
+
+/* 考前任務與科目入口。紙本作答記號、鐘面、田字格沿用教材的顏色。 */
+[data-subject=en], body.subject-en { --subject-color:var(--primary); }
+[data-subject=zh], body.subject-zh { --subject-color:#9f294b; }
+[data-subject=math], body.subject-math { --subject-color:var(--success); }
+.mission-panel, .home-page .section, .section, .g-list .g-card, .g-home, .kid-card, .l-tech,
+.tc-card, .mock-gate, .qp-room, .g-over, .review-picks button, .fc-stage, .nm-banner {
+  background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:none;
+}
+.mission-home, .mission-detail, .mission-round { display:grid; gap:14px; align-content:start; }
+.mission-panel { border-radius:18px; padding:16px; min-width:0; }
+.mission-panel :is(h1,h2), .mission-detail h1 { margin:0 0 6px; font-size:calc(1.3rem * var(--font-scale)); }
+.today-tasks h1 { font-size:calc(1.65rem * var(--font-scale)); }
+.today-task { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.today-task small, .kid-readiness small, .mission-agenda-row small { display:block; color:var(--ink-soft); margin-bottom:4px; }
+.task-action, .kid-name, .mission-agenda-row { font:inherit; cursor:pointer; }
+.task-action { background:var(--subject-color,var(--primary)); color:white; border:0; border-radius:12px; min-height:52px; width:100%;
+  font-size:calc(1.17rem * var(--font-scale)); font-weight:750; padding:8px 12px; }
+.task-action:disabled { background:var(--line); color:var(--ink); }
+.task-action .zh-bopo, .reward-btn .zh-bopo, .subject-links button .zh-bopo { color:inherit; }
+.mission-home.g1 .task-action, .mission-home.g1 .subject-links button { min-height:62px; font-size:calc(1.35rem * var(--font-scale)); }
+.kid-name { min-height:44px; background:transparent; border:0; font-weight:800; color:inherit; }
+.mission-agenda-row { width:100%; min-height:52px; padding:8px 0; border:0; border-top:1px solid var(--line); background:white; color:var(--ink);
+  display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; }
+.mission-agenda-row strong { display:block; overflow-wrap:anywhere; }
+.mission-meter { display:inline-flex; flex-shrink:0; gap:3px; align-items:center; }
+.mission-meter span { display:grid; place-items:center; width:1.35em; border-bottom:4px solid var(--line); color:var(--ink-soft); }
+.mission-meter .done { border-color:var(--subject-color,var(--success)); color:var(--success); }
+.subject-links,.mission-nav,.parent-tools,.mission-steps { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.subject-links { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.subject-links button, .subject-links .btn { background:var(--subject-color); color:white; padding:8px 2px; }
+.mission-steps small { display:block; margin-bottom:6px; }
+.reward-btn { margin-top:10px; background:var(--success); color:white; width:100%; }
+.playground-btn { background:white; color:var(--ink); }
+.mission-home summary, .mission-round summary, .parent-entry summary { cursor:pointer; min-height:44px; padding:8px 0; }
+.memory-stack { display:grid; text-align:center; gap:10px; }
+.memory-stack .mission-nav { margin-top:10px; }
+.kid-readiness { margin-bottom:14px; }
+.kid-readiness article, .score-row { display:grid; gap:5px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.school-score { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.school-score input { width:6em; }
+.scope-checks label { display:block; min-height:44px; }
+.scope-checks input { width:auto; min-height:0; }
+.example-card { display:grid; gap:8px; margin:8px 0; padding:14px; background:white; border:1px solid var(--line); border-radius:12px; }
+.kw-add { color:#284faa; text-decoration:underline; }
+.kw-sub { color:#a02b3e; text-decoration:underline dotted; }
+.kw-add .zh-bopo,.kw-sub .zh-bopo { color:inherit; }
+.review-target { outline:3px solid var(--primary); outline-offset:3px; }
+.mission-round [hidden] { display:none !important; }
+.parent-work .btn, .mission-detail .btn, .mission-round .btn { min-height:44px; }
+.header__title { min-width:0; overflow-wrap:anywhere; }
+body:is(.subject-en,.subject-zh,.subject-math) .btn--accent { background:var(--subject-color); box-shadow:none; }
+@media(max-width:540px) {
+  .mission-steps { grid-template-columns:1fr; }
+  .mission-panel { padding:12px; }
+}

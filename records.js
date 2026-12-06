@@ -47,6 +47,7 @@ function renderParentRecords(name, filter = "all") {
   const subjects = { all: "全部", en: "英文", zh: "國語", math: "數學" };
   app.append(el("div", { class: "parent-fields" }, el("label", {}, "小孩", kid), el("label", {}, "科目",
     el("select", { onchange: e => go(name, e.target.value) }, Object.entries(subjects).map(([s,label]) => el("option", { value:s, selected:s===filter }, label))))));
+  app.append(schoolRecords(name,filter));
   const records = examRecords(STORE.profiles[name]).filter(r => filter === "all" || r.subject === filter);
   if (!records.length) app.append(el("p", {}, "還沒有考試紀錄。"));
   let lastWeek;

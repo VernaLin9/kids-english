@@ -89,6 +89,14 @@ function syncMerge(local, remote) {
       if (!old || n.updatedAt > old.updatedAt || n.updatedAt === old.updatedAt && n.deleted) out.notebook[id] = n;
     }
   }
+  for (const field of ["missionDone","missionReviewed","missionErrors","schoolScores","finalExams","examBindings"]) {
+    if (!local[field] && !remote[field]) continue;
+    out[field] = { ...local[field] };
+    for (const [k,r] of Object.entries(remote[field] || {}))
+      if (!out[field][k] || r.at > out[field][k].at) out[field][k] = r;
+  }
+  // 不同裝置同一天完成同一步只給一顆；補上勝出版本還沒看見的任務獎勵。
+  if (out.missionDone) out.stars = (newer.stars || 0) + Object.keys(out.missionDone).filter(k => !newer.missionDone?.[k]).length;
   out.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
   return out;
 }

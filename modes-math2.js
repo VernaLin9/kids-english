@@ -429,7 +429,7 @@ function mountMath2Q(q, container, onDone, onWrong, exam = false) {
   const helpBtn = calc && !exam ? el("button", { class: "btn btn--ghost btn--full b2-help", onclick: () => openBlocksTeach(stepCalc() || calc) }, t("🧱 不會算？用積木一步一步看")) : null;
   const card = el("div", { class: "m-card b2-card-q" },
     q.page ? el("div", { class: "m-no" }, t(`${q.src || "課本"}第${q.page}頁`)) : null,
-    el("div", { class: "b2-text" }, t(q.text)),
+    el("div", { class: "b2-text" }, !exam && mathStudyView() ? mathKeywords(q.text) : t(q.text)),
     el("button", { class: "icon-btn icon-btn--accent m-speak", onclick: () => speakZh(q.text), "aria-label": "念題目" }, "🔊"),
     q.visual || null);
   const fail = () => {

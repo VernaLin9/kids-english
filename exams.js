@@ -17,7 +17,7 @@ function englishExam(week, units) {
     return n >= +m[1] && n <= +(m[2] || m[1]);
   }).map(u => u.id) : [];
   const setKey = ids.length ? "units-" + ids.join(",") : "week-" + week.num;
-  return { date: week.start, end: week.end, subject: "en", label: week.progress, setKey,
+  return { week: week.num, date: week.start, end: week.end, subject: "en", label: week.progress, setKey,
     hash: "#/play/mock?set=" + encodeURIComponent(setKey), key: "en:" + setKey, go: "模擬小考" };
 }
 function notebookMatch(exam, grade, schedule) {
@@ -33,7 +33,7 @@ function notebookMatch(exam, grade, schedule) {
       (label.match(/(?:unit|quiz)\s*\d+/ig) || []).every(part => (e.label.toLowerCase().match(/(?:unit|quiz)\s*\d+/ig) || []).map(words).includes(words(part))))));
   return exact || {};
 }
-function allExams(profile, days = 14, today = dayISO()) {
+function allExams(profile, days = 14, today = dayISO(), history = false) {
   const grade = profileGrade(profile), en = GRADES[grade].data, zh = ZH_DATA[grade];
   const entries = en.WEEKS.map(w => englishExam(w, en.UNITS)).filter(Boolean);
   for (const l of zh?.lessons || []) if (l.exam) {
@@ -45,7 +45,8 @@ function allExams(profile, days = 14, today = dayISO()) {
     key: "math:" + u.id, hash: `#/mathplay/${u.exam.mode}?u=${u.id}`, go: u.exam.mode === "exam" ? "模擬小考" : "寫原題卷" });
   for (const e of zh?.exams || []) entries.push({ ...e, subject: e.subject === "注音" ? "zh" : "school",
     key: e.hash.startsWith("#/bopo") ? "zh:bopo" : null });
-  const schedule = entries.slice();
+  entries.forEach(e => { e.id = [grade, e.subject, e.date, e.key || e.label].join("|"); });
+  const schedule = entries.map(e => ({ ...e }));
   for (const note of Object.values(profile?.notebook || {})) {
     if (note.deleted) continue;
     for (const e of note.exams || []) {
@@ -56,26 +57,23 @@ function allExams(profile, days = 14, today = dayISO()) {
       else entries.push({ ...match, ...e, end: null });
     }
   }
-  const start = shiftExamDate(today, -3), end = Number.isFinite(days) ? shiftExamDate(today, days) : "9999-12-31";
-  return entries.filter(e => (e.end || e.date) >= start && e.date <= end)
+  for (const [id, f] of Object.entries(profile?.finalExams || {})) {
+    if (f.grade !== grade || !f.date || !f.scopes?.length) continue;
+    entries.push({ id, date: f.date, subject: f.subject, label: EXAM_SUBJECTS[f.subject] + "期末考",
+      final: true, scopes: f.scopes, key: "final:" + id });
+  }
+  const start = history ? "0000-01-01" : shiftExamDate(today, -3), end = Number.isFinite(days) ? shiftExamDate(today, days) : "9999-12-31";
+  return entries.filter(e => (e.end || e.date) >= start && (e.date <= end || e.final))
     .sort((a,b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label))
     .map(e => {
       const scores = profile?.mockExams?.[e.key] || [];
       const last = scores.reduce((best, r) => !best || r.at > best.at ? r : best, null);
-      return { ...e, past: (e.end || e.date) < today, score: last?.score ?? null };
+      const id = e.id || [grade,e.subject,e.date,e.key || e.label].join("|");
+      const binding = profile?.examBindings?.[id];
+      return { ...e, ...(binding ? { ...binding, bound:true, key:"final:"+id } : {}), id, past: (e.end || e.date) < today, score: last?.score ?? null };
     });
 }
 function nextExam() {
   const e = allExams(getProfile(), Infinity).find(e => e.setKey && !e.past);
   return e && { ...e, title: e.label };
-}
-function renderExamAgenda(profile) {
-  const exams = allExams(profile);
-  return el("section", { class: "exam-agenda" }, el("h1", {}, t("📅 這週要考")),
-    exams.length ? exams.map(e => el("div", { class: "agenda-row", "data-subject": e.subject },
-      el("div", {}, el("div", { class: "agenda-meta" }, t((e.past ? "✓ " : "") + examDateLabel(e.date) +
-        (e.end ? "～" + examDateLabel(e.end) + " 考試週" : "")), el("b", {}, t(EXAM_SUBJECTS[e.subject]))),
-        el("strong", {}, t(e.label)), e.past ? el("div", {}, t(e.score == null ? "還沒有模擬考分數" : `上次模擬考${e.score}分`)) : null),
-      e.hash ? el("button", { class: "btn agenda-go", onclick: () => navigate(e.hash) }, t(e.go || "去練習")) : el("span", {}, t("提醒"))))
-    : el("p", {}, t("接下來兩週沒有排定考試。")));
 }

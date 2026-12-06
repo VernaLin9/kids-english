@@ -6,7 +6,7 @@
 // 首頁「🌟 今天這樣學」renderTodayPlan：①學一學 ②練一練 ③考考看（照最近要考的那一課／單元／週）
 
 const teachKey = (sub, id) => `${sub}:${id}`;
-function teachMark(sub, id) { const p = getProfile(); if (!p) return; p.teachDone = p.teachDone || {}; p.teachDone[teachKey(sub, id)] = dayISO(); saveStore(); }
+function teachMark(sub, id) { const p = getProfile(); if (!p) return; p.teachDone = p.teachDone || {}; p.teachDone[teachKey(sub, id)] = dayISO(); saveStore(); const e = activeMission(); if (e) finishMission(e,1); }
 const teachDoneDay = (sub, id) => getProfile()?.teachDone?.[teachKey(sub, id)] || null;
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
@@ -26,9 +26,10 @@ function teachRunner(title, back, steps, onEnd) {
     const next = () => { i++; show(); window.scrollTo(0, 0); };
     app.replaceChildren(s.kind === "learn" ? learnView(s, next) : checkView(s, next));
   };
-  const learnView = (s, next) => el("div", { class: "tc-card" },
-    el("div", { class: "tc-tag" }, t(s.tag || "📖 學一學")), s.body(),
-    el("button", { class: "btn btn--accent btn--full btn--xl tc-next", onclick: next }, t(s.nextLabel || "我記住了 ▶")));
+  const learnView = (s,next) => {
+    const go = el("button",{class:"btn btn--accent btn--full btn--xl tc-next",disabled:!!s.tryFirst,onclick:next},t(s.nextLabel || "我記住了 ▶"));
+    return el("div",{class:"tc-card"},el("div",{class:"tc-tag"},t(s.tag || "📖 學一學")),s.body(() => { go.disabled = false; }),go);
+  };
   const checkView = (s, next) => {
     const fb = el("div", { class: "quiz-feedback" });
     const again = el("div", {});
@@ -58,13 +59,13 @@ function teachRunner(title, back, steps, onEnd) {
   show();
   return root;
 }
-const teachEnd = (app, msg, btns) => { dingCorrect(); confetti?.(); app.replaceChildren(el("div", { class: "tc-card tc-end" },
+const teachEnd = (app, msg, btns) => { const e = activeMission(); if (e) btns = [missionButton("回今天的任務","#/"), missionButton("看考前任務",missionUrl(e))]; dingCorrect(); confetti?.(); app.replaceChildren(el("div", { class: "tc-card tc-end" },
   el("div", { class: "tc-end__icon" }, "🎉"), el("div", { class: "tc-end__msg" }, t(msg)), el("div", { class: "tc-end__btns" }, btns))); };
 const teachBtn = (label, hash, accent) => el("button", { class: `btn btn--full btn--xl${accent ? " btn--accent" : ""}`, onclick: () => navigate(hash) }, t(label));
 
 // === 🔤 英文 ===
 function renderTeachEn(setKey) {
-  const words = resolveSet(setKey).filter(w => WORDS[w]);
+  const words = lessonSlice(resolveSet(setKey).filter(w => WORDS[w]));
   if (!words.length) return renderEmpty("#/", "沒有單字");
   const card = w => {
     const info = WORDS[w];
@@ -116,7 +117,7 @@ function renderTeachZh(id) {
         el("div", { class: "tc-tip" }, t(`🧩 部首「${c.radical}」：${(RADICAL_INFO[c.radical]?.meaning) || ""}`)),
         strokeOrderEl(c.zh));
     };
-    chunk(l.chars, 3).forEach(group => {
+    chunk(lessonSlice(l.chars), 3).forEach(group => {
       group.forEach(c => steps.push({ kind: "learn", tag: "📖 認識生字", body: () => card(c) }));
       shuffle(group).forEach(c => {
         const opts = shuffle([c.zh, ...shuffle([...(c.confuse || "")]).slice(0, 2)]);
@@ -134,7 +135,7 @@ function renderTeachZh(id) {
         el("div", { class: "tc-tip" }, t(`🔊 點注音聽一次。一個字一個字拼：${w.bopo.split(" ").join("、")}`)),
         el("div", { class: "tc-tip" }, t("📍 聲調寫在最後一個注音的右上角，輕聲寫在最上面")));
     };
-    chunk(l.words, 3).forEach(group => {
+    chunk(lessonSlice(l.words), 3).forEach(group => {
       group.forEach(w => steps.push({ kind: "learn", tag: "📖 看詞、聽、拼", body: () => card(w) }));
       shuffle(group).forEach(w => {
         const vs = typeof bopoVariants === "function" ? bopoVariants(w.bopo) : [];
@@ -158,7 +159,7 @@ function renderTeachMath(id) {
   const calc = u.kind === "calc";
   const T = calc ? MATH2_TOPICS : MATH_TOPICS;
   const steps = [];
-  u.topics.slice(0, 4).forEach(tp => {
+  (activeMission() ? lessonSlice(u.topics,2) : u.topics.slice(0,4)).forEach(tp => {
     if (!T[tp]) return;
     steps.push({ kind: "learn", tag: `👀 老師先做：${T[tp].name}`, nextLabel: "換我做 ▶", body: () => {
       const box = el("div", { class: "tc-demo" });
@@ -177,11 +178,12 @@ function renderTeachMath(id) {
       }
       return box;
     } });
-    steps.push({ kind: "learn", tag: `✏️ 換你做：${T[tp].name}`, nextLabel: "下一個 ▶", body: () => {
+    steps.push({ kind: "learn", tag: `✏️ 換你做：${T[tp].name}`, nextLabel: "下一個 ▶", tryFirst:true, body: enable => {
       const box = el("div", { class: "tc-demo" });
       const q = T[tp].gen();
       const done = el("div", { class: "tc-tip" }, t("做做看，錯了會告訴你怎麼想"));
-      if (calc) mountMath2Q(q, box, () => done.replaceChildren(t("做對了！🎉")), () => {}); else mountMathQ(q, box, () => done.replaceChildren(t("做對了！🎉")), tp);
+      const pass = () => { done.replaceChildren(t("做對了！🎉")); enable(); };
+      if (calc) mountMath2Q(q, box, pass, () => {}); else mountMathQ(q, box, pass, tp);
       box.prepend(done);
       return box;
     } });

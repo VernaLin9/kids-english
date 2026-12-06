@@ -99,8 +99,8 @@ function questDeck(subject, chapterId, { priority = [] } = {}) {
   };
 }
 // 英文／國語：四選一；答錯先看圖卡和小撇步，再選一次（不扣時間）
-function mountChoiceCard(item, items, subject, container, onDone, onWrong) {
-  const q = learnQuestion(item, items, subject);
+function mountChoiceCard(item, items, subject, container, onDone, onWrong, recall = false) {
+  const q = learnQuestion(item, items, subject, recall);
   let tries = 0, locked = false;
   const teach = el("div", {});
   const feedback = el("div", { class: "quiz-feedback" });
@@ -118,7 +118,7 @@ function mountChoiceCard(item, items, subject, container, onDone, onWrong) {
         if (tries === 0) record(false);
         tries++; b.classList.add("zh-opt--bad"); b.disabled = true; buzzWrong();
         feedback.textContent = "沒關係，看一看再選一次"; feedback.className = "quiz-feedback quiz-feedback--wrong shake";
-        teach.replaceChildren(el("div", { class: "l-card l-card--big qz-teach" }, el("button", { class: "l-card__hear", onclick: () => learnSay(item) }, learnCard(item)), learnTipEl(item)));
+        teach.replaceChildren(el("div", { class: "l-card l-card--big qz-teach" }, el("button", { class: "l-card__hear", onclick: () => learnSay(item) }, learnCard(item)), learnTipEl(item), recall && subject === "en" ? picReportBtn(item.key) : null));
         learnSay(item);
         onWrong?.();
       }
@@ -473,7 +473,7 @@ function renderGames(subjectParam, chapterParam) {
   const ch = questChapter(subject, chapterParam);
   const c = ch?.id;
   const root = el("div", {});
-  root.appendChild(renderHeader("🎮 遊戲", { back: "#/" }));
+  root.appendChild(renderHeader("🎮 遊樂場", { back: "#/" }));
   const app = el("main", { class: "app" });
   if (subjects.length > 1) app.appendChild(el("div", { class: `subject-tabs subject-tabs--${subjects.length}` },
     subjects.map(([id, label]) => el("button", { class: `subject-tab subject-tab--${id} ${subject === id ? "subject-tab--on" : ""}`, onclick: () => navigate(`#/games?s=${id}`) }, t(label)))));

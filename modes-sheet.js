@@ -107,9 +107,10 @@ function fsOpenColorPad(colors, onPick) {
 }
 
 // exam＝模擬小考：先按「開始考試」才出題、圖的順序打亂（考觀念不是背位置）、交卷後記分數
-function renderFillSheet(u, exam = false) {
+function renderFillSheet(u, exam = false, review = null) {
   const openedAt = Date.now();
-  const S = exam ? fsShuffled(FILL_SHEETS[u.id]) : FILL_SHEETS[u.id];
+  const seed = review ? review.ref.seed : exam ? Math.floor(Math.random()*0xffffffff) : 0;
+  const S = seed ? fsShuffled(FILL_SHEETS[u.id], paperShuffle(seed)) : FILL_SHEETS[u.id];
   fsBigPad = !!S.bigPad;
   const book = S.book || "小A本";
   const root = el("div", {});
@@ -131,7 +132,7 @@ function renderFillSheet(u, exam = false) {
 
   const blanks = []; // { get, ans, pts, show(ok) }
   let locked = false;
-  const update = () => { blanks.forEach(b => { if (b.get() != null) b.node?.classList.remove("fs-need"); }); const done = blanks.filter(b => b.get() != null).length; if (done && !locked && !EXAM.on) examStart(); /* 寫了第一格就算開始（滑出去會先問） */ progressLabel.textContent = `寫了 ${done}/${blanks.length} ${S.unitWord || "格"}`; };
+  const update = () => { blanks.forEach(b => { if (b.get() != null) b.node?.classList.remove("fs-need"); }); const done = blanks.filter(b => b.get() != null).length; if (done && !review && !locked && !EXAM.on) examStart(); /* 寫了第一格就算開始（滑出去會先問） */ progressLabel.textContent = `寫了 ${done}/${blanks.length} ${S.unitWord || "格"}`; };
   // 一個要填數字的空格；style: "paren" (　)、"box" □
   const blank = (ans, pts, style = "paren") => {
     let val = null;
@@ -163,6 +164,7 @@ function renderFillSheet(u, exam = false) {
     el("button", { class: "icon-btn icon-btn--accent m-speak", onclick: () => speakZh(sec.instr.replace(/□/g, "方框")), "aria-label": "念題目" }, "🔊"));
 
   S.sections.forEach(sec => {
+    if (review && sec.no !== review.ref.sec) return;
     const first = blanks.length;
     const secEl = el("section", { class: "ws-sec" }, sectionHead(sec));
     if (!sec.kind) {
@@ -305,6 +307,7 @@ function renderFillSheet(u, exam = false) {
     body.appendChild(secEl);
   });
 
+  if (review) return paperRefControls(body, blanks, review);
   const result = el("div", { class: "ws-result" });
   const total = blanks.length;
   const submit = el("button", { class: "btn btn--accent btn--full btn--xl", onclick: () => {
@@ -322,6 +325,7 @@ function renderFillSheet(u, exam = false) {
     let score = 0, got = 0;
     blanks.forEach(b => { const ok = b.ok = b.check ? b.check() : b.get() === b.ans; b.show(ok); if (ok) { score += b.pts; got++; } recordMath("sheet", ok); });
     if (S.percent) { score = Math.round(got * 100 / total); blanks.forEach(b => { b.pts = 100 / total; }); } // 原書沒寫配分：照答對格數換成 100 分
+    savePaperErrors(u, S, blanks, seed);
     scoreBox.textContent = String(score); scoreBox.classList.add("pop");
     if (got === total) { dingCorrect(); confetti(); } else buzzWrong();
     const rows = S.sections.map(sec => { const bs = blanks.filter(b => b.sec === sec.no); return S.percent ? { no: sec.no, got: bs.filter(b => b.ok).length, max: bs.length } : { no: sec.no, got: bs.reduce((n, b) => n + (b.ok ? b.pts : 0), 0), max: bs.reduce((n, b) => n + b.pts, 0) }; });
@@ -340,15 +344,15 @@ function renderFillSheet(u, exam = false) {
 }
 
 // 模擬小考的卷子：題目一樣，圈圈看、填代號、三欄連連看的圖換位置（代號照新位置重排 ㄅ～ㄌ）
-function fsShuffled(S) {
+function fsShuffled(S, mix = shuffle) {
   return { ...S, sections: S.sections.map(sec => {
-    if (sec.kind === "circle") return { ...sec, qs: sec.qs.map(q => ({ ...q, items: shuffle([...q.items]) })) };
-    if (sec.kind === "codes") return { ...sec, pics: shuffle([...sec.pics]) };
-    if (sec.kind === "color" || sec.kind === "sheep") return { ...sec, items: shuffle([...sec.items]) };
-    if (sec.kind === "check") return { ...sec, figs: shuffle([...sec.figs]).map((f, i) => ({ ...f, n: i + 1 })) };
+    if (sec.kind === "circle") return { ...sec, qs: sec.qs.map(q => ({ ...q, items: mix([...q.items]) })) };
+    if (sec.kind === "codes") return { ...sec, pics: mix([...sec.pics]) };
+    if (sec.kind === "color" || sec.kind === "sheep") return { ...sec, items: mix([...sec.items]) };
+    if (sec.kind === "check") return { ...sec, figs: mix([...sec.figs]).map((f, i) => ({ ...f, n: i + 1 })) };
     if (sec.kind === "match3") {
-      const order = shuffle(sec.labels.map((_, i) => i)); // 中間第 i 格放原本第 order[i] 個形狀（第14回有 5 格）
-      const side = list => shuffle([...list]).map(([k, a]) => [k, order.indexOf(a)]);
+      const order = mix(sec.labels.map((_, i) => i)); // 中間第 i 格放原本第 order[i] 個形狀（第14回有 5 格）
+      const side = list => mix([...list]).map(([k, a]) => [k, order.indexOf(a)]);
       return { ...sec, labels: order.map(i => sec.labels[i]), left: side(sec.left), right: side(sec.right) };
     }
     return sec;

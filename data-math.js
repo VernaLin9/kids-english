@@ -41,7 +41,7 @@ const MATH_DATA = {
         id: "u8", title: "第14回 0的加法・加法練習", titleBopo: "ㄉㄧˋ ㄏㄨㄟˊ ㄉㄜ˙ ㄐㄧㄚ ㄈㄚˇ ㄐㄧㄚ ㄈㄚˇ ㄌㄧㄢˋ ㄒㄧˊ", emoji: "0️⃣",
         exam: { date: "2026-11-23", label: "小考 小A本第28、29頁", mode: "exam" },
         sheetLabel: "📄 小A本原題（第28、29頁）", sheetNote: "跟小A本一樣的題目、數字和配分（圖用表情符號畫）",
-        topics: ["addZero", "addPic", "make10"],
+        topics: ["addZero", "addPic", "make10", "saleStory"],
       },
       {
         id: "u9", title: "第16回 減法算式・0的減法", titleBopo: "ㄉㄧˋ ㄏㄨㄟˊ ㄐㄧㄢˇ ㄈㄚˇ ㄙㄨㄢˋ ㄕˋ ㄉㄜ˙ ㄐㄧㄢˇ ㄈㄚˇ", emoji: "➖",
@@ -53,7 +53,7 @@ const MATH_DATA = {
         id: "u10", title: "第17回 減法練習・加一加，減一減", titleBopo: "ㄉㄧˋ ㄏㄨㄟˊ ㄐㄧㄢˇ ㄈㄚˇ ㄌㄧㄢˋ ㄒㄧˊ ㄐㄧㄚ ㄧ ㄐㄧㄚ ㄐㄧㄢˇ ㄧ ㄐㄧㄢˇ", emoji: "🐛",
         exam: { date: "2026-12-07", label: "小考 小A本第34、35頁", mode: "exam" },
         sheetLabel: "📄 小A本原題（第34、35頁）", sheetNote: "跟小A本一樣的題目、數字和配分（毛毛蟲塗色、小羊圈圈、寫算式）",
-        topics: ["subZero", "subPic", "addPic"],
+        topics: ["subZero", "subPic", "addPic", "compareStory", "saleStory"],
       },
     ],
   },

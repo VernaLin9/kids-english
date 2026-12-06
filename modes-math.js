@@ -212,7 +212,7 @@ function renderMathHomeSection() {
 // === 📝 模擬小考：跟真的考試一樣，按「開始考試」才出題、交卷才看分數；分數記在 profile.mockExams["math:單元"]（留最近 20 次）===
 const mockKey = u => `math:${u.id}`;
 const mockList = (key, p = getProfile()) => p?.mockExams?.[key] || [];
-function mockSave(key, rec) { examEnd(); const p = getProfile(); if (!p) return; p.mockExams = p.mockExams || {}; p.mockExams[key] = [...mockList(key, p), rec].slice(-100); saveStore(); } // 考試紀錄頁要看完整歷史：每份卷子留最近 100 次（原本 20）
+function mockSave(key, rec) { examEnd(); const p = getProfile(); if (!p) return; p.mockExams = p.mockExams || {}; const e = activeMission(); if (e) { rec.missionId = e.id; finishMission(e,3,rec.score); } p.mockExams[key] = [...mockList(key, p), rec].slice(-100); saveStore(); } // 考試紀錄頁要看完整歷史：每份卷子留最近 100 次（原本 20）
 const mockDay = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const mockTime = secs => `${Math.floor(secs / 60)}分${secs % 60}秒`;
 function mockSummary(key, p) {
@@ -241,7 +241,9 @@ function mockResult(u, score, secs, rows, key = mockKey(u), wrong = []) {
   mockSave(key, { at: Date.now(), score, secs, parts: rows.map(r => r.got), sections: rows, wrong });
   const diff = last ? score - last.score : null;
   const cmp = !last ? "第一次模擬小考，記下來了" : score > best ? `🏆 新紀錄！比上次多${diff}分` : diff > 0 ? `比上次多${diff}分 🎉` : diff === 0 ? "跟上次一樣分數" : `比上次少${-diff}分，看看錯在哪裡`;
+  const e = activeMission();
   return el("div", { class: "mock-result" },
+    e ? missionButton("回今天的任務","#/") : null,
     el("div", { class: "mock-result__cmp" }, t(cmp)),
     el("div", { class: "mock-result__time" }, t(`用了${mockTime(secs)}`)),
     el("div", { class: "mock-result__rows" }, rows.map(r => el("div", { class: `mock-result__row${r.got < r.max ? " mock-result__row--miss" : ""}` },
@@ -497,7 +499,7 @@ function mountMathQ(q, container, onDone, tp = q.topic, onWrong) {
       else { it.node.classList.add("m-item--bad"); finish(false); }
     });
   });
-  const parts = [el("div", { class: "m-card" }, el("div", { class: "m-prompt" }, q.prompt),
+  const parts = [el("div", { class: "m-card" }, el("div", { class: "m-prompt" }, mathStudyView() ? mathKeywords(q.prompt) : q.prompt),
     el("button", { class: "icon-btn icon-btn--accent m-speak", onclick: () => speakZh(q.prompt), "aria-label": "念題目" }, "🔊"),
     board)];
   if (q.topic === "tf") {
@@ -711,7 +713,7 @@ function circleMark(b, color) {
   return svg("ellipse", { cx: b.x + b.w / 2, cy: b.y + b.h / 2, rx: b.w / 2 + 10, ry: b.h / 2 + 10, fill: "none", stroke: color, "stroke-width": 5, class: "ws-circle pop" });
 }
 
-function renderMathSheet(unitId, exam = false) {
+function renderMathSheet(unitId, exam = false, review = null) {
   const openedAt = Date.now();
   const u = mathUnit(unitId) || MATH?.units[0];
   const S = SHEETS[u.id] || SHEET_U2;
@@ -737,7 +739,7 @@ function renderMathSheet(unitId, exam = false) {
   const answered = {}; // key -> 使用者答案
   const graders = []; // 每小題 { key, points, check(), showAnswer(ok) }
   let locked = false;
-  const update = () => { progressLabel.textContent = `寫了 ${Object.keys(answered).length}/${total} 題`; graders.forEach(g => { if (g.key in answered) g.card.classList.remove("fs-need"); }); };
+  const update = () => { if (!review && Object.keys(answered).length && !EXAM.on && !locked) examStart(); progressLabel.textContent = `寫了 ${Object.keys(answered).length}/${total} 題`; graders.forEach(g => { if (g.key in answered) g.card.classList.remove("fs-need"); }); };
 
   S.sections.forEach(sec => {
     const secEl = el("section", { class: "ws-sec" });
@@ -748,6 +750,7 @@ function renderMathSheet(unitId, exam = false) {
     const grid = el("div", { class: "ws-grid" });
     sec.qs.forEach(q => {
       const key = `${sec.no}-${q.n}`;
+      if (review && review.ref.key !== key) return;
       const w = q.w || 400;
       const board = svg("svg", { viewBox: `0 0 ${w} ${q.h}`, class: "ws-board" });
       (q.extra ? q.extra() : []).forEach(n => board.appendChild(n));
@@ -802,6 +805,10 @@ function renderMathSheet(unitId, exam = false) {
     body.appendChild(secEl);
   });
 
+  if (review) {
+    const g = graders[0];
+    return paperRefControls(body, [{ node:g.card, get:() => answered[g.key], check:g.check, show:g.show }],review);
+  }
   const result = el("div", { class: "ws-result" });
   const submit = el("button", { class: "btn btn--accent btn--full btn--xl", onclick: () => {
     const left = total - Object.keys(answered).length;
@@ -817,6 +824,7 @@ function renderMathSheet(unitId, exam = false) {
     locked = true; submit.hidden = true; submit.style.display = "none";
     let score = 0, got = 0; const wrong = [];
     graders.forEach(g => { const ok = g.check(); g.show(ok); if (ok) { score += g.points; got++; } else wrong.push(g.key); recordMath("sheet", ok); });
+    for (const key of wrong) rememberAttempt(getProfile(),{ subject:"math", scope:u.id, key, paper:"figure", index:0, label:"第"+key.replace("-","大題第")+"題" },false);
     scoreBox.textContent = String(score); scoreBox.classList.add("pop");
     if (got === total) dingCorrect(); else buzzWrong();
     const rows = S.sections.map(sec => { const gs = graders.filter(g => g.key.startsWith(`${sec.no}-`)); return { no: sec.no, got: gs.reduce((n, g) => n + (wrong.includes(g.key) ? 0 : g.points), 0), max: gs.reduce((n, g) => n + g.points, 0) }; });
