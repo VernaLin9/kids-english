@@ -49,6 +49,12 @@ const MATH_DATA = {
         sheetLabel: "📄 小A本原題（第32、33頁）", sheetNote: "跟小A本一樣的題目、數字和配分（圖用表情符號畫）",
         topics: ["subPic", "subZero", "split"],
       },
+      {
+        id: "u10", title: "第17回 減法練習・加一加，減一減", titleBopo: "ㄉㄧˋ ㄏㄨㄟˊ ㄐㄧㄢˇ ㄈㄚˇ ㄌㄧㄢˋ ㄒㄧˊ ㄐㄧㄚ ㄧ ㄐㄧㄚ ㄐㄧㄢˇ ㄧ ㄐㄧㄢˇ", emoji: "🐛",
+        exam: { date: "2026-12-07", label: "小考 小A本第34、35頁", mode: "exam" },
+        sheetLabel: "📄 小A本原題（第34、35頁）", sheetNote: "跟小A本一樣的題目、數字和配分（毛毛蟲塗色、小羊圈圈、寫算式）",
+        topics: ["subZero", "subPic", "addPic"],
+      },
     ],
   },
   // 二年級上學期（南一版）：題目由 modes-math2.js 產生；kind:"calc" 用數字鍵盤／選項作答

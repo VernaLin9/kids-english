@@ -95,6 +95,17 @@ function fsOpenPad(onPick) {
   document.body.appendChild(fsPadEl);
 }
 
+// 第17回 塗顏色：蠟筆鍵（數字＋顏色）
+function fsOpenColorPad(colors, onPick) {
+  fsPadEl?.remove();
+  const close = () => { fsPadEl?.remove(); fsPadEl = null; };
+  fsPadEl = el("div", { class: "fs-pad" }, el("div", { class: "fs-pad__keys fs-pad__keys--color" },
+    colors.map(c => el("button", { class: "fs-pad__key fs-pad__key--color", style: `background:${c.c}`, onclick: () => { onPick(c.v); close(); } }, el("span", { "data-nobopo": "" }, `${c.v} `), t(c.name))),
+    el("button", { class: "fs-pad__key fs-pad__key--soft", onclick: () => { onPick(null); close(); } }, "⌫"),
+    el("button", { class: "fs-pad__key fs-pad__key--soft", onclick: close }, "✕")));
+  document.body.appendChild(fsPadEl);
+}
+
 // exam＝模擬小考：先按「開始考試」才出題、圖的順序打亂（考觀念不是背位置）、交卷後記分數
 function renderFillSheet(u, exam = false) {
   const S = exam ? fsShuffled(FILL_SHEETS[u.id]) : FILL_SHEETS[u.id];
@@ -139,8 +150,8 @@ function renderFillSheet(u, exam = false) {
     return node;
   };
   // □ 裡寫符號（+ − ×），點一下換一個
-  const opBox = (ans, pts) => {
-    const ops = ["+", "−", "×"]; let k = -1;
+  const opBox = (ans, pts, ops = ["+", "−", "×"]) => {
+    let k = -1;
     const b = el("button", { class: "fs-blank fs-blank--box fs-op", "aria-label": "寫符號" }, el("span", { class: "fs-blank__v", "data-nobopo": "" }, "　"));
     b.addEventListener("click", () => { if (locked) return; k = (k + 1) % ops.length; b.firstChild.textContent = ops[k]; update(); });
     blanks.push({ node: b, get: () => k < 0 ? null : ops[k], ans, pts, show: ok => { b.classList.add(ok ? "fs-blank--ok" : "fs-blank--bad"); if (!ok) b.append(el("span", { class: "fs-blank__ans", "data-nobopo": "" }, ans)); } });
@@ -192,6 +203,8 @@ function renderFillSheet(u, exam = false) {
         const fixed = v => el("span", { class: "fs-blank fs-blank--box fs-blank--given", "data-nobopo": "" }, String(v));
         const bA = it.given ? fixed(it.parts[0]) : blank(it.parts[0], sec.pts, st), bB = it.given ? fixed(it.parts[1]) : blank(it.parts[1], sec.pts, st);
         const bC = blank(sum, sec.pts, st), bD = blank(sum, sec.pts, st);
+        // pickOp（第17回 寫出算式做做看）：卷子沒印＋−，要自己決定加法還是減法（「賣出」不一定是減法）
+        const opEl = sec.pickOp ? opBox(minus ? "−" : "+", sec.pts, ["+", "−"]) : el("span", { class: "fs-eq__op" }, minus ? "−" : "+");
         if (!it.given && !minus) {
           const [xa, xb] = blanks.slice(first, first + 2);
           const key = arr => [...arr].sort((m, n) => m - n).join(",");
@@ -205,10 +218,10 @@ function renderFillSheet(u, exam = false) {
           it.pic ? el("div", { class: "fs-pics", "data-nobopo": "" }, it.pic) : null, it.picNote ? el("div", { class: "fs-eq__note" }, t(it.picNote)) : null,
           it.strike ? fsStrikePics(...it.strike) : null,
           it.draw ? fsDrawRow(sec.cross) : null,
-          el("div", { class: "fs-eq__line" }, it.formula ? el("span", { class: "fs-eq__label" }, t("算式：")) : null, bA, el("span", { class: "fs-eq__op" }, minus ? "−" : "+"), bB, el("span", { class: "fs-eq__op" }, "="), bC),
+          el("div", { class: "fs-eq__line" }, it.formula ? el("span", { class: "fs-eq__label" }, t("算式：")) : null, bA, opEl, bB, el("span", { class: "fs-eq__op" }, "="), bC),
           el("div", { class: "fs-eq__ans" }, t(it.pre), bD, t(it.unit)));
         if (sec.group) {
-          const subs = blanks.splice(first, it.given ? 2 : 4), okOf = x => x.check ? x.check() : x.get() === x.ans;
+          const subs = blanks.splice(first, (it.given ? 2 : 4) + (sec.pickOp ? 1 : 0)), okOf = x => x.check ? x.check() : x.get() === x.ans;
           blanks.push({ node: card, get: () => subs.every(x => x.get() != null) ? "x" : null, pts: sec.pts, check: () => subs.every(okOf), show: () => subs.forEach(x => x.show(okOf(x))) });
         }
         secEl.appendChild(card);
@@ -251,6 +264,32 @@ function renderFillSheet(u, exam = false) {
       // 算式□：7+2=□（第14回 加加看）
       secEl.appendChild(el("div", { class: "fs-calc" }, sec.items.map(it => el("div", { class: "fs-calc__q" },
         el("span", { class: "ws-q__no" }, `${it.n}.`), el("span", { class: "fs-calc__e", "data-nobopo": "" }, `${it.e}=`), blank(it.a, sec.pts, "box")))));
+    } else if (sec.kind === "color") {
+      // 第17回：算出答案再塗顏色（蠟筆 3黃 5紅 6綠 8藍；點圓圈→選蠟筆）
+      const colorOf = v => sec.colors.find(c => c.v === v);
+      secEl.appendChild(el("div", { class: "fs-crayons" }, sec.colors.map(c => el("div", { class: "fs-crayon" },
+        el("span", { class: "fs-crayon__stick", style: `background:${c.c}`, "data-nobopo": "" }, String(c.v)), el("span", { class: "fs-crayon__lab" }, t(c.name))))));
+      const bug = el("div", { class: "fs-bug" }, el("div", { class: "fs-bug__head", "data-nobopo": "" }, "😊"));
+      sec.items.forEach(it => {
+        let val = null;
+        const b = el("button", { class: "fs-bug__seg", "aria-label": "塗顏色" }, el("span", { "data-nobopo": "" }, it.e));
+        b.addEventListener("click", () => { if (locked) return; app.querySelectorAll(".fs-bug__seg--on").forEach(x => x.classList.remove("fs-bug__seg--on")); b.classList.add("fs-bug__seg--on");
+          fsOpenColorPad(sec.colors, v => { val = v; b.style.background = v == null ? "" : colorOf(v).c; b.classList.remove("fs-bug__seg--on"); update(); }); });
+        blanks.push({ node: b, get: () => val, ans: it.a, pts: sec.pts, show: ok => { b.classList.add(ok ? "fs-bug__seg--ok" : "fs-bug__seg--bad"); if (!ok) b.append(el("span", { class: "fs-bug__ans" }, t(`要塗${colorOf(it.a).name}`))); } });
+        bug.appendChild(b);
+      });
+      secEl.appendChild(bug);
+    } else if (sec.kind === "sheep") {
+      // 第17回：把答案是 target 的算式圈起來；每隻羊各自算分（該圈的圈了、不該圈的沒圈都對）。點過任何一隻才算寫了這一大題
+      const st = { touched: false }, field = el("div", { class: "fs-grass" });
+      sec.items.forEach(it => {
+        let on = false; const want = it.a === sec.target;
+        const b = el("button", { class: "fs-sheep", "aria-label": "圈起來" }, el("span", { class: "fs-sheep__e", "data-nobopo": "" }, "🐑"), el("span", { class: "fs-sheep__x", "data-nobopo": "" }, it.e));
+        b.addEventListener("click", () => { if (locked) return; on = !on; st.touched = true; b.classList.toggle("fs-sheep--on", on); update(); });
+        blanks.push({ node: b, get: () => st.touched ? on : null, ans: want, pts: sec.pts, show: ok => { b.classList.add(ok ? "fs-sheep--ok" : "fs-sheep--bad"); if (!ok) b.append(el("span", { class: "fs-sheep__tip" }, t(want ? "要圈" : "不用圈"))); } });
+        field.appendChild(b);
+      });
+      secEl.appendChild(field);
     } else if (sec.kind === "check") {
       secEl.appendChild(fsCheckQ(sec, x => blanks.push(x), () => locked, update));
     } else if (sec.kind === "spot") {
@@ -304,6 +343,7 @@ function fsShuffled(S) {
   return { ...S, sections: S.sections.map(sec => {
     if (sec.kind === "circle") return { ...sec, qs: sec.qs.map(q => ({ ...q, items: shuffle([...q.items]) })) };
     if (sec.kind === "codes") return { ...sec, pics: shuffle([...sec.pics]) };
+    if (sec.kind === "color" || sec.kind === "sheep") return { ...sec, items: shuffle([...sec.items]) };
     if (sec.kind === "check") return { ...sec, figs: shuffle([...sec.figs]).map((f, i) => ({ ...f, n: i + 1 })) };
     if (sec.kind === "match3") {
       const order = shuffle(sec.labels.map((_, i) => i)); // 中間第 i 格放原本第 order[i] 個形狀（第14回有 5 格）
@@ -981,3 +1021,29 @@ function genSubZero() {
 }
 MATH_TOPICS.subPic = { name: "看圖剩下幾個", emoji: "➖", gen: genSubPic };
 MATH_TOPICS.subZero = { name: "0的減法", emoji: "0️⃣", gen: genSubZero };
+
+// === 一上 第17回（小A本 p.34-35，7-3 減法練習、7-4 加一加，減一減；12/6 家長傳的整頁全解圖，12/7 考）===
+// 家長：題目樣式要跟課本一樣（小孩看不懂題目），所以照原卷：毛毛蟲塗色、草地小羊圈答案、應用題不印＋−自己選
+FILL_SHEETS.u10 = {
+  title: "一上 第17回", sub: "7-3 減法練習・7-4 加一加，減一減", pages: "第34、35頁", unitWord: "題",
+  howto: "點□選數字；毛毛蟲先點圓圈再選蠟筆；答案是7的小羊點一下圈起來（再點一次取消）；寫算式時中間的□點一下換＋或−",
+  sections: [
+    { no: "1", instr: "算算看：每題3分，共18分", pts: 3, kind: "calc", items: [
+      ["6−1", 5], ["7−5", 2], ["8−7", 1], ["9−6", 3], ["10−2", 8], ["4−3", 1],
+    ].map(([e, a], i) => ({ n: i + 1, e, a })) },
+    { no: "2", instr: "算出算式的答案，再塗上顏色：每答4分，共32分", pts: 4, kind: "color",
+      colors: [{ v: 3, name: "黃色", c: "#ffd23f" }, { v: 5, name: "紅色", c: "#ff7b7b" }, { v: 6, name: "綠色", c: "#5fd38a" }, { v: 8, name: "藍色", c: "#6aaeff" }],
+      items: [["6−3", 3], ["4+2", 6], ["4+4", 8], ["9−1", 8], ["2+3", 5], ["8−3", 5], ["1+2", 3], ["10−4", 6]].map(([e, a]) => ({ e, a })) },
+    { no: "3", instr: "把答案是7的算式圈起來：每個2分，共14分", pts: 2, kind: "sheep", target: 7,
+      items: [["10−3", 7], ["0+5", 5], ["9−3", 6], ["8−1", 7], ["7−0", 7], ["1+7", 8], ["3+4", 7]].map(([e, a]) => ({ e, a })) },
+    { no: "4", instr: "寫出算式做做看：每題6分，共36分", pts: 6, kind: "eq", group: true, pickOp: true, items: [
+      { n: 1, prompt: "農場裡有4隻公雞，5隻母雞，農場裡有幾隻雞？", formula: true, parts: [4, 5], pre: "有", unit: "隻雞" },
+      { n: 2, prompt: "一袋糖果有10顆，分給8位小朋友每人1顆，這袋糖果還有幾顆？", op: "-", formula: true, parts: [10, 8], pre: "還有", unit: "顆" },
+      { n: 3, prompt: "衣櫥裡有5件衣服，又掛進了5件，現在衣櫥裡有幾件衣服？", formula: true, parts: [5, 5], pre: "有", unit: "件衣服" },
+      // 「賣出」但問早上＋下午共賣幾個 → 加法
+      { n: 4, prompt: "水果店早上賣出3個西瓜，下午賣出4個西瓜，水果店今天賣出幾個西瓜？", formula: true, parts: [3, 4], pre: "賣出", unit: "個西瓜" },
+      { n: 5, prompt: "小單在義賣園遊會準備了7個玩偶，賣掉了6個，還有幾個玩偶？", op: "-", formula: true, parts: [7, 6], pre: "還有", unit: "個玩偶" },
+      { n: 6, prompt: "一盤水餃有8粒，吃掉2粒，還有幾粒？", op: "-", formula: true, parts: [8, 2], pre: "還有", unit: "粒" },
+    ] },
+  ],
+};

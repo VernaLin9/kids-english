@@ -3214,3 +3214,26 @@ body { background: var(--bg); background-attachment: scroll; color: var(--ink); 
 .wk-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0 10px; }
 .wk-chip { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-weight: 800; font-size: 15px; }
 .wk-chip--now { border-color: var(--primary); color: var(--primary); }
+
+/* 一上第17回：蠟筆、毛毛蟲塗色、草地小羊圈答案 */
+.fs-crayons { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 8px 0 14px; }
+.fs-crayon { display: flex; align-items: center; }
+.fs-crayon__stick { width: 54px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: calc(22px * var(--font-scale)); color: var(--ink); border: 2px solid #6b625a; clip-path: polygon(0 0, 76% 0, 100% 50%, 76% 100%, 0 100%); padding-right: 10px; transform: rotate(-18deg); }
+.fs-crayon__lab { border: 2px solid #6b625a; border-radius: 6px; padding: 0 10px; background: #fff; margin-left: -2px; font-size: calc(20px * var(--font-scale)); }
+.fs-bug { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 0 20px; }
+.fs-bug__head { width: 84px; height: 84px; border-radius: 50%; border: 2px solid #6b625a; background: #eee; display: grid; place-items: center; font-size: 40px; }
+.fs-bug__seg { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 2px solid #6b625a; background: #fff; font-size: calc(23px * var(--font-scale)); font-weight: 700; color: var(--ink); }
+.fs-bug__seg:nth-child(even) { margin-bottom: 26px; }
+.fs-bug__seg--on { box-shadow: 0 0 0 5px var(--primary-soft, #cfe0ff); border-color: var(--primary); }
+.fs-bug__seg--ok { border: 4px solid var(--success); }
+.fs-bug__seg--bad { border: 4px solid var(--danger, #e0393e); }
+.fs-bug__ans { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; color: var(--success); background: #fff; border-radius: 6px; padding: 0 4px; }
+.fs-pad__keys--color .fs-pad__key--color { color: var(--ink); font-size: calc(20px * var(--font-scale)); font-weight: 900; }
+.fs-grass { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 16px 10px; padding: 18px 8px 26px; background: #f1efe8; border-radius: 28px; }
+.fs-sheep { position: relative; width: 136px; height: 88px; border-radius: 44px; border: 2px solid #8a8178; background: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(25px * var(--font-scale)); font-weight: 700; color: var(--ink); }
+.fs-sheep:nth-child(3n+2) { margin-top: 28px; }
+.fs-sheep__e { position: absolute; left: -10px; top: -16px; font-size: 28px; }
+.fs-sheep--on { outline: 5px solid var(--danger, #e0393e); outline-offset: 5px; }
+.fs-sheep--ok { border: 4px solid var(--success); }
+.fs-sheep--bad { border: 4px solid var(--danger, #e0393e); }
+.fs-sheep__tip { position: absolute; bottom: -20px; right: -6px; font-size: 14px; color: #fff; background: var(--danger, #e0393e); border-radius: 8px; padding: 0 6px; }
