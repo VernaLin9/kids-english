@@ -185,7 +185,7 @@ function renderZhHomeSection() {
   const today = dayISO();
   const old = el("details", { class: "home-old" }, el("summary", { class: "home-old__sum" }));
   // 注音總複習、老師的考卷：還有注音／期中的考試才放上面，考完收進「以前學過的」
-  const bopoSoon = (ZH.exams || []).some(x => x.date >= today && /^#\/(bopo|midterm)/.test(x.hash));
+  const bopoSoon = allExams(getProfile(), Infinity).some(x => x.date >= today && /^#\/(bopo|midterm)/.test(x.hash || ""));
   const mid = renderMidEntry("zh"); if (mid) (bopoSoon ? wrap : old).appendChild(mid); // 📄 期中考複習卷（老師的考卷）
   if (ZH.lessons.some(l => l.kind !== "chars")) (bopoSoon ? wrap : old).append(renderBopoEntry(), renderToneDrillEntry()); // 一年級：注音總複習、聲調位置特訓
   homeSortItems(ZH.lessons).forEach(({ item: l, past }) => {

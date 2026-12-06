@@ -196,8 +196,9 @@ function renderTeachMath(id) {
 // 這一科最該練的：日期最近、還沒考的；沒有就挑最新的一課／單元
 function teachFocus(list) {
   const today = dayISO();
-  const up = list.filter(x => x.exam?.date >= today).sort((a, b) => a.exam.date.localeCompare(b.exam.date));
-  if (up.length) return up[0];
+  const subject = list === ZH?.lessons ? "zh" : "math";
+  const up = allExams(getProfile(), Infinity, today).find(e => !e.past && e.subject === subject && e.itemId);
+  if (up) return list.find(x => x.id === up.itemId);
   const dated = list.filter(x => x.exam?.date).sort((a, b) => b.exam.date.localeCompare(a.exam.date));
   return dated[0] || list[0] || null;
 }
@@ -206,11 +207,11 @@ function renderTodayPlan(subject) {
   const done = (sub, id) => teachDoneDay(sub, id) === dayISO();
   if (subject === "zh" && ZH) {
     const l = teachFocus(ZH.lessons); if (!l) return null;
-    title = l.title + (l.exam?.date >= dayISO() ? `（${l.exam.date.slice(5).replace("-", "/")}考）` : "");
+    title = l.title;
     steps = [["📖", "學一學", `#/teach/zh?l=${l.id}`, done("zh", l.id)], ["✏️", "練一練", `#/zh/${l.id}`], l.kind === "chars" ? ["📝", "考考看", `#/zhplay/exam?l=${l.id}`] : ["🎮", "玩遊戲", `#/games?s=zh&c=${l.id}`]];
   } else if (subject === "math" && MATH) {
     const u = teachFocus(MATH.units); if (!u) return null;
-    title = u.title + (u.exam?.date >= dayISO() ? `（${u.exam.date.slice(5).replace("-", "/")}考）` : "");
+    title = u.title;
     const hasExam = u.kind === "calc" || (typeof FILL_SHEETS !== "undefined" && FILL_SHEETS[u.id]) || u.id === "u2";
     steps = [["📖", "學一學", `#/teach/math?u=${u.id}`, done("math", u.id)], ["✏️", "練一練", `#/math/${u.id}`], hasExam ? ["📝", "考考看", `#/mathplay/exam?u=${u.id}`] : ["🎮", "玩遊戲", `#/games?s=math&c=${u.id}`]];
   } else {
@@ -606,7 +607,13 @@ function renderDictation(id) {
   };
   const finish = () => {
     const score = Math.round(got * 100 / total), secs = Math.round((Date.now() - t0) / 1000);
-    mockSave(key, { at: Date.now(), score, secs, parts: [got, total] });
+    const sections = ["char", "word"].map((kind,i) => {
+      const max = items.filter(it => it.kind === kind).reduce((s,it) => s + it.parts.length, 0);
+      const missed = wrong.filter(w => w.it.kind === kind).reduce((s,w) => s + w.bad.length, 0);
+      return { no: i+1, got: max-missed, max };
+    }).filter(r => r.max);
+    mockSave(key, { at: Date.now(), score, secs, parts: [got, total], sections,
+      wrong: wrong.map(({it,bad}) => (it.c || it.q).zh + "・" + bad.join("、")) });
     if (score === 100) { dingCorrect(); confetti?.(); }
     app.replaceChildren(el("div", { class: "tc-card" },
       el("div", { class: "ws-result__big" }, `${score} 分`),

@@ -192,7 +192,7 @@ const MATH_TOPICS = {
 function renderMathHomeSection() {
   const wrap = el("div", {});
   const old = el("details", { class: "home-old" }, el("summary", { class: "home-old__sum" }));
-  const midSoon = (ZH?.exams || []).some(x => x.date >= dayISO() && x.hash === "#/midterm");
+  const midSoon = allExams(getProfile(), Infinity).some(x => x.date >= dayISO() && x.hash === "#/midterm");
   const mid = renderMidEntry("math"); if (mid) (midSoon ? wrap : old).appendChild(mid);
   const prog = mathProgressOf();
   homeSortItems(MATH.units).forEach(({ item: u, past }) => {
@@ -212,7 +212,7 @@ function renderMathHomeSection() {
 // === 📝 模擬小考：跟真的考試一樣，按「開始考試」才出題、交卷才看分數；分數記在 profile.mockExams["math:單元"]（留最近 20 次）===
 const mockKey = u => `math:${u.id}`;
 const mockList = (key, p = getProfile()) => p?.mockExams?.[key] || [];
-function mockSave(key, rec) { examEnd(); const p = getProfile(); if (!p) return; p.mockExams = p.mockExams || {}; p.mockExams[key] = [...mockList(key, p), rec].slice(-20); saveStore(); }
+function mockSave(key, rec) { examEnd(); const p = getProfile(); if (!p) return; p.mockExams = p.mockExams || {}; p.mockExams[key] = [...mockList(key, p), rec].slice(-100); saveStore(); } // 考試紀錄頁要看完整歷史：每份卷子留最近 100 次（原本 20）
 const mockDay = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const mockTime = secs => `${Math.floor(secs / 60)}分${secs % 60}秒`;
 function mockSummary(key, p) {
@@ -235,10 +235,10 @@ function mockGate(body, u, practiceHash, key = mockKey(u)) {
   return { el: gate, secs: () => Math.round((Date.now() - t0) / 1000) };
 }
 // 交卷後：記分數，顯示用了多久、跟上次比、每一大題得幾分
-function mockResult(u, score, secs, rows, key = mockKey(u)) {
+function mockResult(u, score, secs, rows, key = mockKey(u), wrong = []) {
   const prev = mockList(key), last = prev[prev.length - 1];
   const best = prev.length ? Math.max(...prev.map(r => r.score)) : null;
-  mockSave(key, { at: Date.now(), score, secs, parts: rows.map(r => r.got) });
+  mockSave(key, { at: Date.now(), score, secs, parts: rows.map(r => r.got), sections: rows, wrong });
   const diff = last ? score - last.score : null;
   const cmp = !last ? "第一次模擬小考，記下來了" : score > best ? `🏆 新紀錄！比上次多${diff}分` : diff > 0 ? `比上次多${diff}分 🎉` : diff === 0 ? "跟上次一樣分數" : `比上次少${-diff}分，看看錯在哪裡`;
   return el("div", { class: "mock-result" },
@@ -363,7 +363,10 @@ function renderChoiceExam(cfg) {
       el("div", { class: "ws-result__big" }, `${score} 分`),
       wrong.length ? el("button", { class: "btn btn--accent btn--full btn--xl", onclick: redo }, t(`🔁 錯的${wrong.length}題再練一次（有提示教你）`)) : el("div", { class: "ws-result__msg" }, t(cfg.review ? "錯的都會了！太棒了 🌟" : "全對！太厲害了 🌟")),
       wrongList,
-      gate ? mockResult(u, score, gate.secs(), rows, cfg.key) : el("div", { class: "mock-result" }, el("div", { class: "mock-result__rows" }, rows.map(r => el("div", { class: `mock-result__row${r.got < r.max ? " mock-result__row--miss" : ""}` }, el("span", {}, t(`第${r.no}大題`)), el("b", { "data-nobopo": "" }, `${r.got}/${r.max}`))))),
+      gate ? mockResult(u, score, gate.secs(), rows, cfg.key, wrong.map(([q,p]) => {
+        const title = typeof q.review === "string" ? q.review : q.review?.textContent || "第" + q.sec.no + "大題";
+        return title + (p.text ? "・你寫 " + p.text : "") + "・答案 " + (q.options?.find(o => o.ok)?.text ?? q.answerText ?? "");
+      })) : el("div", { class: "mock-result" }, el("div", { class: "mock-result__rows" }, rows.map(r => el("div", { class: `mock-result__row${r.got < r.max ? " mock-result__row--miss" : ""}` }, el("span", {}, t(`第${r.no}大題`)), el("b", { "data-nobopo": "" }, `${r.got}/${r.max}`))))),
       el("button", { class: `btn ${wrong.length ? "" : "btn--accent"} btn--full btn--xl`, onclick: () => navigate(cfg.retryHash + (cfg.retryHash.includes("?") ? "&" : "?") + `r=${Date.now()}`) }, t(cfg.review ? "🔁 整份再考一次" : "🔁 再考一次（題目會換）")),
       el("button", { class: "btn btn--ghost btn--full", onclick: () => navigate(cfg.back) }, t("回上一頁"))));
     window.scrollTo(0, 0);
@@ -392,7 +395,7 @@ function renderMidterm() {
   const root = el("div", {});
   root.appendChild(renderHeader("📝 期中考複習", { back: "#/" }));
   const app = el("main", { class: "app" });
-  const exam = (ZH?.exams || []).find(x => x.hash === "#/midterm" && x.date >= dayISO());
+  const exam = allExams(getProfile(), Infinity).find(x => x.hash === "#/midterm" && x.date >= dayISO());
   if (exam) app.appendChild(el("div", { class: "m-hint" }, t(`${exam.label}：每一科都考考看，錯的看怎麼記`)));
   const row = (label, hash, key) => el("div", { class: "mt-row" },
     el("button", { class: "btn btn--full btn--xl", onclick: () => navigate(hash) }, t(label)),
@@ -709,6 +712,7 @@ function circleMark(b, color) {
 }
 
 function renderMathSheet(unitId, exam = false) {
+  const openedAt = Date.now();
   const u = mathUnit(unitId) || MATH?.units[0];
   const S = SHEETS[u.id] || SHEET_U2;
   const total = SHEET_TOTAL(S);
@@ -820,7 +824,7 @@ function renderMathSheet(unitId, exam = false) {
       el("div", { class: "ws-result__big" }, `${score} 分`),
       el("div", { class: "ws-result__msg" }, got === total ? t("全對！太厲害了 🌟") : t(`答對 ${got} 題，錯的題目看一下綠色的正確答案 💪`)),
       sheetWrongNav(graders.filter(g => wrong.includes(g.key)).map(g => ({ label: `第${g.key.replace("-", "大題第")}題`, node: g.card })), u),
-      exam ? mockResult(u, score, gate.secs(), rows) : null,
+      mockResult(u, score, exam ? gate.secs() : Math.round((Date.now() - openedAt)/1000), rows, exam ? mockKey(u) : "worksheet:" + u.id, wrong.map(k => "第" + k.replace("-", "大題第") + "題")),
       el("button", { class: "btn btn--accent btn--full btn--xl", onclick: () => navigate(`#/mathplay/${exam ? "exam" : "sheet"}?u=${u.id}&r=${Date.now()}`) }, t(exam ? "🔁 再考一次" : "🔁 再寫一次")),
       el("button", { class: "btn btn--ghost btn--full", onclick: () => navigate(`#/math/${u.id}`) }, t("回數學"))].filter(Boolean));
     result.scrollIntoView({ behavior: "smooth", block: "start" });

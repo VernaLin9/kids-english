@@ -324,7 +324,7 @@ function renderBopoExam() {
     if (!wrong.length) { dingCorrect(); confetti(); } else buzzWrong();
     body.replaceChildren(el("div", { class: "ws-result" },
       el("div", { class: "ws-result__big" }, `${score} 分`),
-      mockResult(u, score, gate.secs(), rows, key),
+      mockResult(u, score, gate.secs(), rows, key, wrong.map(([q,a]) => q.w.zh + "・你寫 " + a.text + "・答案 " + (q.kind === "tone" ? BP_TONE_NAME[q.answer] : q.answer))),
       wrong.length ? el("div", { class: "bp-missed" }, el("div", { class: "zh-missed__title" }, t(`錯了${wrong.length}題，看看怎麼記：`)),
         wrong.map(([q, a]) => el("div", { class: "bp-missed__row" }, el("span", { class: "bp-missed__emoji" }, q.w.emoji), rubyEl(q.w.zh, q.w.bopo, "span"),
           el("span", { class: "bp-missed__ans" }, t("你寫"), el("b", { class: "bp-missed__bad", "data-nobopo": "1" }, a.text),

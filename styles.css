@@ -3237,3 +3237,39 @@ body { background: var(--bg); background-attachment: scroll; color: var(--ink); 
 .fs-sheep--ok { border: 4px solid var(--success); }
 .fs-sheep--bad { border: 4px solid var(--danger, #e0393e); }
 .fs-sheep__tip { position: absolute; bottom: -20px; right: -6px; font-size: 14px; color: #fff; background: var(--danger, #e0393e); border-radius: 8px; padding: 0 6px; }
+
+/* 🎨 首頁：先看考期，再選科目 */
+.home-page [data-subject=en], .home-page[data-subject=en] { --subject-color: #3d5fc9; }
+.home-page [data-subject=zh], .home-page[data-subject=zh] { --subject-color: #a33161; }
+.home-page [data-subject=math], .home-page[data-subject=math] { --subject-color: #1c7154; }
+.home-page [data-subject=school] { --subject-color: #685330; }
+.exam-agenda, .home-more, .home-page .tp-plan {
+  background: white; color: var(--ink); border: 1px solid #ded8ce; border-radius: 14px;
+  padding: 1rem; margin-bottom: 1rem; box-shadow: none; min-width: 0;
+}
+.exam-agenda h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
+.agenda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .85rem 0; border-top: 1px solid #e9e4dc; overflow-wrap: anywhere; }
+.agenda-row > div { flex: 1 1 12rem; min-width: 0; }
+.agenda-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .3rem; }
+.agenda-meta b { font-size: .88em; color: var(--subject-color); }
+.home-page .agenda-go, .home-page .subject-tab--on, .home-page .tp-step--first { background: var(--subject-color); color: white; }
+.home-page :is(button,summary) { min-height: 44px; }
+.home-more summary { cursor: pointer; font-weight: bold; padding: .6rem 0; }
+.home-more .hero, .home-more .g-home, .home-more .section, .home-more .review-pick { background: white; color: var(--ink); box-shadow: none; border: 1px solid #ded8ce; }
+.home-page .subject-tab:not(.subject-tab--on), .home-page .tp-step:not(.tp-step--first) { background: white; color: var(--ink); }
+
+.parent-work { overflow-wrap: anywhere; }
+.parent-work h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+.parent-fields { display: flex; flex-wrap: wrap; gap: .75rem; }
+.parent-work label { display: grid; gap: .25rem; min-width: 0; }
+.parent-work :is(button,select,input,summary) { min-height: 44px; }
+.parent-work :is(select,input,textarea) { font: inherit; max-width: 100%; box-sizing: border-box; }
+.parent-entry { margin: .6rem 0; padding: .75rem 1rem; border: 1px solid #ded8ce; border-radius: 12px; background: white; }
+.parent-entry summary { cursor: pointer; }
+.parent-entry summary span { display: block; margin-top: .25rem; }
+
+.note-form, .note-exam { display: grid; gap: .75rem; }
+.note-exam { border-top: 1px solid #ded8ce; padding: .75rem 0; }
+.note-form input:not([type=checkbox]), .note-form textarea { width: 100%; }
+.note-text { white-space: pre-wrap; }
+.note-photo { display: block; max-width: 100%; max-height: 22rem; object-fit: contain; }

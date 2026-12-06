@@ -32,7 +32,7 @@ const GRADE2 = (() => {
     "uncle":        { zh: "叔叔",       bopo: "ㄕㄨˊ ㄕㄨ˙",                  emoji: "👨", category: "people" },
     "cousin":       { zh: "表兄弟姊妹", bopo: "ㄅㄧㄠˇ ㄒㄩㄥ ㄉㄧˋ ㄐㄧㄝˇ ㄇㄟˋ", emoji: "🧒", category: "people" },
     "people":       { zh: "人們",       bopo: "ㄖㄣˊ ㄇㄣ˙",                  emoji: "👥", category: "people" },
-    "children":     { zh: "孩子們",     bopo: "ㄏㄞˊ ㄗ˙ ㄇㄣ˙",              emoji: "👧", category: "people" },
+    "children":     { zh: "孩子們",     bopo: "ㄏㄞˊ ㄗ˙ ㄇㄣ˙",              emoji: "👧👦", category: "people" },
     "artist":       { zh: "藝術家",     bopo: "ㄧˋ ㄕㄨˋ ㄐㄧㄚ",             emoji: "🧑‍🎨", category: "people" },
 
     // 課堂活動 Class Actions
@@ -63,7 +63,7 @@ const GRADE2 = (() => {
     "windy":        { zh: "颳風",       bopo: "ㄍㄨㄚ ㄈㄥ",                  emoji: "🌬️", category: "weather" },
     "cold":         { zh: "冷",         bopo: "ㄌㄥˇ",                        emoji: "🥶", category: "weather" },
     "snowy":        { zh: "下雪",       bopo: "ㄒㄧㄚˋ ㄒㄩㄝˇ",              emoji: "🌨️", category: "weather" },
-    "weather":      { zh: "天氣",       bopo: "ㄊㄧㄢ ㄑㄧˋ",                 emoji: "🌤️", category: "weather" },
+    "weather":      { zh: "天氣",       bopo: "ㄊㄧㄢ ㄑㄧˋ",                 emoji: "☀️🌧️🌨️", category: "weather" },
 
     // 衣服 Clothes
     "raincoat":     { zh: "雨衣",       bopo: "ㄩˇ ㄧ",                       emoji: "🧥", category: "clothes" },
@@ -111,7 +111,7 @@ const GRADE2 = (() => {
     "ball":         { zh: "球",         bopo: "ㄑㄧㄡˊ",                      emoji: "⚽", category: "play" },
     "throw":        { zh: "丟",         bopo: "ㄉㄧㄡ",                       emoji: "🤾", category: "play" },
     "catch":        { zh: "接",         bopo: "ㄐㄧㄝ",                       emoji: "🧤", category: "play" },
-    "bounce":       { zh: "彈跳",       bopo: "ㄊㄢˊ ㄊㄧㄠˋ",                emoji: "🏀", category: "play" },
+    "bounce":       { zh: "彈跳",       bopo: "ㄊㄢˊ ㄊㄧㄠˋ",                emoji: "⛹️", category: "play" },
     "play tag":     { zh: "玩鬼抓人",   bopo: "ㄨㄢˊ ㄍㄨㄟˇ ㄓㄨㄚ ㄖㄣˊ",    emoji: "🏃", category: "play" },
     "run":          { zh: "跑",         bopo: "ㄆㄠˇ",                        emoji: "🏃", category: "play" },
     "crawl":        { zh: "爬",         bopo: "ㄆㄚˊ",                        emoji: "🐛", category: "play" },
@@ -138,7 +138,7 @@ const GRADE2 = (() => {
     "shelves":      { zh: "架子",       bopo: "ㄐㄧㄚˋ ㄗ˙",                  emoji: "🗄️", category: "home" },
     "stairs":       { zh: "樓梯",       bopo: "ㄌㄡˊ ㄊㄧ",                   emoji: "🪜", category: "home" },
     "stove":        { zh: "爐子",       bopo: "ㄌㄨˊ ㄗ˙",                    emoji: "🔥", category: "home" },
-    "microwave":    { zh: "微波爐",     bopo: "ㄨㄟ ㄅㄛ ㄌㄨˊ",              emoji: "📦", category: "home" },
+    "microwave":    { zh: "微波爐",     bopo: "ㄨㄟ ㄅㄛ ㄌㄨˊ",              emoji: "", category: "home" },
     "bookcase":     { zh: "書櫃",       bopo: "ㄕㄨ ㄍㄨㄟˋ",                 emoji: "📚", category: "home" },
     "armchair":     { zh: "扶手椅",     bopo: "ㄈㄨˊ ㄕㄡˇ ㄧˇ",              emoji: "🛋️", category: "home" },
     "fireplace":    { zh: "壁爐",       bopo: "ㄅㄧˋ ㄌㄨˊ",                  emoji: "🔥", category: "home" },
@@ -147,7 +147,7 @@ const GRADE2 = (() => {
     "door":         { zh: "門",         bopo: "ㄇㄣˊ",                        emoji: "🚪", category: "home" },
     "sink":         { zh: "洗手台",     bopo: "ㄒㄧˇ ㄕㄡˇ ㄊㄞˊ",            emoji: "🚰", category: "home" },
     "refrigerator": { zh: "冰箱",       bopo: "ㄅㄧㄥ ㄒㄧㄤ",                 emoji: "🧊", category: "home" },
-    "furniture":    { zh: "家具",       bopo: "ㄐㄧㄚ ㄐㄩˋ",                 emoji: "🪑", category: "home" },
+    "furniture":    { zh: "家具",       bopo: "ㄐㄧㄚ ㄐㄩˋ",                 emoji: "🪑🛋️🛏️", category: "home" },
     "chores":       { zh: "家事",       bopo: "ㄐㄧㄚ ㄕˋ",                   emoji: "🧹", category: "home" },
     "put away":     { zh: "收好",       bopo: "ㄕㄡ ㄏㄠˇ",                   emoji: "📥", category: "home" },
     "neat":         { zh: "整齊",       bopo: "ㄓㄥˇ ㄑㄧˊ",                  emoji: "✨", category: "home" },
@@ -166,7 +166,7 @@ const GRADE2 = (() => {
     "welcome":      { zh: "歡迎",       bopo: "ㄏㄨㄢ ㄧㄥˊ",                 emoji: "👋", category: "useful" },
     "different":    { zh: "不同的",     bopo: "ㄅㄨˋ ㄊㄨㄥˊ ㄉㄜ˙",          emoji: "🔀", category: "useful" },
     "visit":        { zh: "拜訪",       bopo: "ㄅㄞˋ ㄈㄤˇ",                  emoji: "🏠", category: "useful" },
-    "shape":        { zh: "形狀",       bopo: "ㄒㄧㄥˊ ㄓㄨㄤˋ",              emoji: "🔷", category: "useful" },
+    "shape":        { zh: "形狀",       bopo: "ㄒㄧㄥˊ ㄓㄨㄤˋ",              emoji: "🔴🔺🟦", category: "useful" },
     "favorite":     { zh: "最喜歡的",   bopo: "ㄗㄨㄟˋ ㄒㄧˇ ㄏㄨㄢ ㄉㄜ˙",   emoji: "❤️", category: "useful" },
     "help":         { zh: "幫忙",       bopo: "ㄅㄤ ㄇㄤˊ",                   emoji: "🤝", category: "useful" },
     "special":      { zh: "特別的",     bopo: "ㄊㄜˋ ㄅㄧㄝˊ ㄉㄜ˙",          emoji: "🌟", category: "useful" },

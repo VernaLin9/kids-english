@@ -166,25 +166,6 @@ const dueWords = (profile = getProfile()) => {
     .map(([w]) => w);
 };
 
-// === 下次考試範圍 ===
-// 從本週往後找第一個寫 Quiz / Midterm / Final 的週；"Unit 1 Quiz 1" → Unit 1，"(Unit 1-2)" → Unit 1 到 2
-function nextExam() {
-  const cw = getCurrentWeek();
-  const wk = WEEKS.find(w => w.num >= cw.num && /quiz|midterm|final|exam/i.test(w.progress));
-  if (!wk) return null;
-  let from, to;
-  const range = wk.progress.match(/Unit\s*(\d+)\s*-\s*(\d+)/i);
-  const single = wk.progress.match(/Unit\s*(\d+)/i);
-  if (range) { from = +range[1]; to = +range[2]; }
-  else if (single) { from = to = +single[1]; }
-  else return null;
-  const ids = [];
-  for (let n = from; n <= to; n++) if (UNITS.find(u => u.id === `unit-${n}`)) ids.push(`unit-${n}`);
-  if (!ids.length) return null;
-  const setKey = "units-" + ids.join(",");
-  return { week: wk, setKey, words: resolveSet(setKey), title: wk.progress, isThisWeek: wk.num === cw.num };
-}
-
 // === 拆音節 ===
 // 多音節的字用 · 分段，畫面上用兩種顏色交替顯示，一次記一小段
 const SYLLABLES = {
@@ -903,9 +884,10 @@ function renderHome() {
 
   const root = el("div", {});
   root.appendChild(renderHeader(`Hi ${profile?.name || STORE.active || "👤"}`, { back: null }));
-  const app = el("main", { class: "app" });
+  const app = el("main", { class: "app home-page" });
 
   const resume = examResumeCard(); if (resume) app.appendChild(resume);
+  app.appendChild(renderExamAgenda(profile));
   // 狀態列：誰在練習 / 年級 / 星星（都可以點）
   app.appendChild(el("div", { class: "status-bar" },
     el("button", { class: "status-chip", onclick: () => navigate("#/profile") }, `👤 ${STORE.active || ""}`, el("span", { class: "status-chip__more" }, "›")),
@@ -916,39 +898,24 @@ function renderHome() {
   // 科目：英文 / 國語 / 數學（這個年級有資料的科目才顯示）
   const subjects = [["en", "🔤 英文"], ...(ZH ? [["zh", "ㄅ 國語"]] : []), ...(MATH ? [["math", "➕ 數學"]] : [])];
   const subject = subjects.some(([id]) => id === profile?.subject) ? profile.subject : "en";
-  // 國語／數學的考試提醒（資料裡有 exam 且日期在 10 天內）
-  const reminders = [];
-  (ZH?.lessons || []).forEach(l => { if (l.exam) reminders.push({ ...l.exam, subject: "國語", title: l.title, hash: l.exam.hash || (l.exam.mode === "lesson" ? `#/zh/${l.id}` : `#/zhplay/${l.exam.mode}?l=${l.id}`) }); });
-  (MATH?.units || []).forEach(u => { if (u.exam) reminders.push({ ...u.exam, subject: "數學", title: u.title, hash: `#/mathplay/${u.exam.mode}?u=${u.id}` }); });
-  (ZH?.exams || []).forEach(x => reminders.push({ ...x })); // 學校的大考（注音總結性評量、期中評量）
-  const today = dayISO();
-  const soon = reminders.filter(r => r.date >= today && r.date <= addDays(10)).sort((a, b) => a.date.localeCompare(b.date));
-  const moreBox = soon.length > 2 ? el("details", { class: "exam-more" }, el("summary", { class: "exam-more__sum" }, t(`📅 還有${soon.length - 2}個考試（點開看）`))) : null;
-  soon.forEach((r, k) => {
-    const d = new Date(r.date + "T00:00:00");
-    const daysLeft = Math.round((d - new Date(today + "T00:00:00")) / 86400000);
-    const when = daysLeft === 0 ? "今天" : daysLeft === 1 ? "明天" : `${daysLeft}天後`;
-    (k < 2 ? app : moreBox).appendChild(el("button", { class: "exam-remind", onclick: () => navigate(r.hash) },
-      el("span", { class: "exam-remind__icon" }, "📅"),
-      el("span", { class: "exam-remind__text" }, t(`${d.getMonth() + 1}/${d.getDate()}(${"日一二三四五六"[d.getDay()]})${when}考${r.subject}：${r.label}`)),
-      el("span", { class: "exam-remind__go" }, t(r.go || (r.mode === "exam" ? "模擬小考 ›" : "去練習 ›")))));
-  });
-  if (moreBox) app.appendChild(moreBox);
   if (subjects.length > 1) {
     app.appendChild(el("div", { class: `subject-tabs subject-tabs--${subjects.length}` },
       subjects.map(([id, label]) =>
         el("button", { class: `subject-tab subject-tab--${id} ${subject === id ? "subject-tab--on" : ""}`, onclick: () => { if (profile) { profile.subject = id; saveStore(); } route(); } }, t(label)))));
   }
+  app.dataset.subject = subject;
   // 🌟 今天這樣學：①學一學 ②練一練 ③考考看（家長：不要只有考試，也要有教學）
   const plan = typeof renderTodayPlan === "function" ? renderTodayPlan(subject) : null;
   if (plan) app.appendChild(plan);
+  const more = el("details", { class: "home-more" }, el("summary", {}, t("更多練習")));
+  app.appendChild(more);
   // 🎮 遊樂場（英文、國語都能玩）
-  app.appendChild(el("button", { class: "g-home", onclick: () => navigate(`#/games?s=${subject}`) },
+  more.appendChild(el("button", { class: "g-home", onclick: () => navigate(`#/games?s=${subject}`) },
     el("span", { class: "g-home__emoji" }, "🎮"),
     el("span", { class: "g-home__text" }, t("遊戲"), el("span", { class: "g-home__sub" }, t("陀螺對戰・養寵物・夜市（跟著要考的那一課）"))),
     el("span", { class: "g-home__go" }, "▶")));
   if (subject === "zh" || subject === "math") {
-    app.appendChild(subject === "zh" ? renderZhHomeSection() : renderMathHomeSection());
+    more.appendChild(subject === "zh" ? renderZhHomeSection() : renderMathHomeSection());
     root.appendChild(app);
     return root;
   }
@@ -958,7 +925,7 @@ function renderHome() {
   const pickWeek = HOME_EN_WEEK != null ? WEEKS.find(w => w.num === HOME_EN_WEEK) : null;
   const wk = pickWeek || realWeek;
   const wi = WEEKS.indexOf(wk);
-  const goWeek = n => { HOME_EN_WEEK = n === realWeek.num ? null : n; route(); };
+  const goWeek = n => { HOME_EN_WEEK = n === realWeek.num ? null : n; route(); $(".home-more").open = true; };
   const arrow = (dir, label) => { const w = WEEKS[wi + dir]; return el("button", { class: "wk-nav__btn", disabled: !w, "aria-label": label, onclick: () => w && goWeek(w.num) }, dir < 0 ? "‹" : "›"); };
   const hero = el("section", { class: "hero" },
     el("div", { class: "wk-nav" }, arrow(-1, "上一週"),
@@ -991,29 +958,11 @@ function renderHome() {
       el("span", { class: "hero__sentence-go" }, "›")));
   }
   if (typeof quoteHomeCards === "function") hero.append(...quoteHomeCards()); // 🎩 老師要背的英文名言
-  app.appendChild(hero);
-
-  // 下次考試：一鍵練整個考試範圍
-  const exam = nextExam();
-  if (exam) {
-    const learnedExam = exam.words.filter(w => progress[w]?.mastered).length;
-    app.appendChild(el("section", { class: "exam-card" },
-      el("div", { class: "exam-card__head" },
-        el("span", { class: "exam-card__icon" }, "📝"),
-        el("div", {},
-          el("div", { class: "exam-card__title" }, exam.isThisWeek ? "這週要考試！" : "下次考試"),
-          el("div", { class: "exam-card__sub" }, `第 ${exam.week.num} 週（${exam.week.dateRange}）・${exam.title}`))),
-      el("div", { class: "exam-card__count" }, `考試範圍 ${exam.words.length} 個字・已學會 ${learnedExam} 個`),
-      el("div", { class: "progress-bar" }, el("div", { class: "progress-bar__fill", style: `width: ${Math.round(learnedExam * 100 / Math.max(exam.words.length, 1))}%;` })),
-      el("button", { class: "btn btn--full btn--xl exam-card__btn", onclick: () => navigate(`#/practice/${encodeURIComponent(exam.setKey)}`) }, t("📝 考前複習")),
-      el("button", { class: "btn btn--full btn--xl exam-card__btn", style: "margin-top: 8px;", onclick: () => navigate(`#/play/mock?set=${encodeURIComponent(exam.setKey)}`) }, t("✏️ 模擬小考（20題・寫完才看分數）")),
-      el("div", { class: "progress-note", style: "text-align: center;" }, t(typeof mockSummary === "function" ? mockSummary(`en:${exam.setKey}`) : ""))
-    ));
-  }
+  more.appendChild(hero);
 
   // 複習
   const nDue = dueWords(profile).length;
-  app.appendChild(el("section", { class: "section section--hide-on-focus" },
+  more.appendChild(el("section", { class: "section section--hide-on-focus" },
     el("div", { class: "section__title" }, t("🔁 複習")),
     nDue ? el("button", { class: "due-banner", onclick: () => navigate("#/practice/due") },
       el("span", { class: "due-banner__icon" }, "📅"),
@@ -1023,7 +972,7 @@ function renderHome() {
   ));
 
   // 進度 + 全部單字
-  app.appendChild(el("section", { class: "section section--hide-on-focus" },
+  more.appendChild(el("section", { class: "section section--hide-on-focus" },
     el("div", { class: "progress-head" },
       el("span", {}, t("🌟 學會")),
       el("span", { class: "progress-head__num" }, `${masteredCount} / ${totalWords}`)),

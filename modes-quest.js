@@ -24,9 +24,8 @@ function questDefaultChapter(subject) {
     return cur ? `week-${cur.num}` : list[0].id;
   }
   const src = subject === "zh" ? ZH.lessons : MATH.units;
-  const today = todayISO();
-  const upcoming = src.filter(x => x.exam?.date >= today).sort((a, b) => a.exam.date.localeCompare(b.exam.date))[0];
-  return (upcoming || src[src.length - 1]).id;
+  const upcoming = allExams(getProfile(), Infinity).find(e => !e.past && e.subject === subject && e.itemId);
+  return upcoming?.itemId || src[src.length - 1].id;
 }
 function questChapter(subject, id) {
   const list = questChapters(subject);

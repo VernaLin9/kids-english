@@ -119,8 +119,7 @@ function renderParentLog(name, daysParam) {
     s.n++; if (ok) s.right++; else s.wrong.set(key, (s.wrong.get(key) || 0) + 1);
   });
   Object.entries(p.mockExams || {}).forEach(([key, list]) => list.filter(r => r.at >= since).forEach(r => {
-    const [subj, id] = key.split(":");
-    const title = key === "zh:bopo" ? "注音大會考" : subj === "mid" ? `期中考複習卷・${MID_PAPERS[id]?.title || id}` : subj === "zh" ? `國語・${logPageName(`#/zhplay/exam?l=${id}`).split("・").pop()}` : subj === "en" ? `英文・${key.slice(3)}` : `${(typeof MATH_DATA !== "undefined" ? Object.values(MATH_DATA).flatMap(g => g.units || []).find(u => u.id === id)?.title : "") || id}`;
+    const { subject: subj, title } = recordInfo(key, p);
     sessions.push({ kind: "mock", subj, start: r.at - (r.secs || 0) * 1000, end: r.at, title, score: r.score, secs: r.secs || 0 });
   }));
   sessions.sort((a, b) => b.start - a.start);
@@ -273,6 +272,7 @@ function renderParentDashboard() {
   const app = el("main", { class: "app" });
 
   const kidNames = Object.keys(STORE.profiles);
+  app.append(recordsButton(STORE.active), el("button", { class: "btn btn--full", onclick: () => navigate("#/parent/notebook") }, "📒 聯絡簿"));
   app.appendChild(el("div", { class: "section__title" }, "👤 小孩"));
   if (!kidNames.length) app.appendChild(el("div", { class: "empty" }, "還沒有小孩，先在下面新增"));
   const list = el("div", { class: "kid-grid" });
@@ -402,18 +402,7 @@ function renderParentKidDetail(name) {
   lastVisitRow.appendChild(document.createTextNode(fmtDate(p.lastVisit)));
   app.appendChild(lastVisitRow);
 
-  // 模擬小考紀錄（數學原題卷，最近 5 次）
-  const mockUnits = (MATH_DATA[profileGrade(p)]?.units || []).filter(u => (p.mockExams?.[mockKey(u)] || []).length);
-  if (mockUnits.length) {
-    app.appendChild(el("div", { class: "section__title" }, t("📝 模擬小考紀錄")));
-    app.appendChild(el("div", { class: "unit-bars" }, mockUnits.map(u => {
-      const L = p.mockExams[mockKey(u)];
-      return el("div", { class: "unit-bar" },
-        el("div", { class: "unit-bar__head" }, el("span", {}, `${u.emoji} `), rubyEl(u.title, u.titleBopo, "span"), el("span", { class: "unit-bar__count" }, ` ${mockSummary(mockKey(u), p)}`)),
-        el("div", { class: "mock-hist" }, L.slice(-5).reverse().map(r => el("span", { class: "mock-hist__item" }, `${mockDay(r.at)} ${r.score}分 (${mockTime(r.secs || 0)})`))));
-    })));
-  }
-
+  app.append(recordsButton(name));
   app.appendChild(el("button", { class: "btn btn--accent btn--full btn--xl", style: "margin-bottom: 12px;", onclick: () => navigate(`#/parent/log/${encodeURIComponent(name)}`) }, "📋 學習紀錄（每天做了什麼題目、答對幾題、有沒有亂點）"));
 
   // Unit progress
@@ -543,6 +532,10 @@ function route() {
   else if (path[0] === "parent") {
     if (!parentSession) {
       view = renderParentGate();
+    } else if (path[1] === "notebook") {
+      view = renderNotebook();
+    } else if (path[1] === "records") {
+      view = renderParentRecords(query.k, query.s);
     } else if (path[1] === "log" && path[2]) {
       view = renderParentLog(decodeURIComponent(path[2]), query.days);
     } else if (path[1] === "kid" && path[2]) {

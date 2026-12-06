@@ -573,7 +573,7 @@ function renderMath2Exam(u) {
     if (!wrong.length) { dingCorrect(); confetti(); } else buzzWrong();
     body.replaceChildren(el("div", { class: "ws-result" },
       el("div", { class: "ws-result__big" }, `${score} 分`),
-      mockResult(u, score, gate.secs(), rows),
+      mockResult(u, score, gate.secs(), rows, mockKey(u), wrong.map(({q}) => "第" + q.sec + "大題・" + q.text)),
       wrong.length ? el("div", { class: "bp-missed" }, el("div", { class: "zh-missed__title" }, t(`錯了${wrong.length}題，看看怎麼想：`)),
         wrong.map(({ q }) => el("div", { class: "bp-missed__row" }, q.page ? el("span", { class: "m-no" }, t(`${q.src || "課本"}第${q.page}頁`)) : null,
           el("div", { class: "bp-missed__q" }, t(q.text)),

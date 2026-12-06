@@ -341,6 +341,7 @@ function mpPad(labels, onPick, tip) {
   document.body.appendChild(fsPadEl);
 }
 function renderZhSheet(id, exam) {
+  const openedAt = Date.now();
   const P = MID_PAPERS[id];
   if (!P) return renderEmpty("#/midterm", "找不到這份考卷");
   const key = `sheet:${id}`;
@@ -478,7 +479,8 @@ function renderZhSheet(id, exam) {
       bad.length ? el("div", { class: "bp-missed ex-wrong" }, el("div", { class: "zh-missed__title" }, t("❌ 錯在這裡（點一下跳過去看）：")),
         el("div", { class: "sw-chips" }, P.sections.map(sec => { const bs = bad.filter(b => b.sec === sec.no); return bs.length ? el("button", { class: "sw-chip", onclick: () => { bs[0].node.scrollIntoView({ behavior: "smooth", block: "center" }); bs[0].node.classList.add("sw-flash"); setTimeout(() => bs[0].node.classList.remove("sw-flash"), 1600); } }, t(`第${sec.no}大題：錯${bs.length}題`)) : null; }).filter(Boolean)),
         el("button", { class: "btn btn--accent btn--full btn--xl", onclick: () => navigate("#/midpaper/zh10drill") }, t("🎯 錯的加強訓練"))) : null,
-      exam ? mockResult({ id }, score, gate.secs(), rows, key) : el("div", { class: "mock-result" }, el("div", { class: "mock-result__rows" }, rows.map(r => el("div", { class: `mock-result__row${r.got < r.max ? " mock-result__row--miss" : ""}` }, el("span", {}, t(`第${r.no}大題`)), el("b", { "data-nobopo": "1" }, `${r.got}/${r.max}`))))),
+      mockResult({ id }, score, exam ? gate.secs() : Math.round((Date.now() - openedAt)/1000), rows, exam ? key : "worksheet:" + id,
+        bad.map(b => "第" + b.sec + "大題第" + b.q.n + "題" + (b.ansText ? "・答案 " + b.ansText : ""))),
       el("button", { class: "btn btn--full btn--xl", onclick: () => navigate(`#/zhsheet/${id}?${exam ? "mode=exam&" : ""}r=${Date.now()}`) }, t("🔁 再寫一次")),
       el("button", { class: "btn btn--ghost btn--full", onclick: () => navigate("#/midterm") }, t("回考卷列表"))].filter(Boolean));
     result.scrollIntoView({ behavior: "smooth", block: "start" });

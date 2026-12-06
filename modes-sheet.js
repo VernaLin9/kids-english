@@ -108,6 +108,7 @@ function fsOpenColorPad(colors, onPick) {
 
 // exam＝模擬小考：先按「開始考試」才出題、圖的順序打亂（考觀念不是背位置）、交卷後記分數
 function renderFillSheet(u, exam = false) {
+  const openedAt = Date.now();
   const S = exam ? fsShuffled(FILL_SHEETS[u.id]) : FILL_SHEETS[u.id];
   fsBigPad = !!S.bigPad;
   const book = S.book || "小A本";
@@ -328,7 +329,7 @@ function renderFillSheet(u, exam = false) {
       el("div", { class: "ws-result__big" }, `${score} 分`),
       el("div", { class: "ws-result__msg" }, got === total ? t("全對！太厲害了 🌟") : t(`答對 ${got} ${S.unitWord || "格"}，錯的地方看綠色的正確答案 💪`)),
       sheetWrongNav(S.sections.map(sec => { const bad = blanks.filter(b => b.sec === sec.no && !b.ok); return bad.length ? { label: `第${sec.no}大題：錯${bad.length}${S.unitWord || "格"}`, node: bad.find(b => b.node)?.node || bad[0].secEl } : null; }).filter(Boolean), u),
-      exam ? mockResult(u, score, gate.secs(), rows) : null,
+      mockResult(u, score, exam ? gate.secs() : Math.round((Date.now() - openedAt)/1000), rows, exam ? mockKey(u) : "worksheet:" + u.id, S.sections.flatMap(sec => blanks.filter(b => b.sec === sec.no).flatMap((b,i) => b.ok ? [] : ["第" + sec.no + "大題第" + (i+1) + "格"]))),
       el("button", { class: "btn btn--accent btn--full btn--xl", onclick: () => navigate(`#/mathplay/${exam ? "exam" : "sheet"}?u=${u.id}&r=${Date.now()}`) }, t(exam ? "🔁 再考一次（圖的順序會換）" : "🔁 再寫一次")),
       el("button", { class: "btn btn--ghost btn--full", onclick: () => navigate(`#/math/${u.id}`) }, t("回數學"))].filter(Boolean));
     result.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -18,16 +18,15 @@ const syncNormCode = s => (s || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 // 存檔時記下這台改了哪個小孩，4 秒後送上去
 const syncOrigSave = saveStore;
-saveStore = function () {
-  if (!sync.applying && STORE.active && STORE.profiles[STORE.active]) {
-    STORE.profiles[STORE.active].updatedAt = Date.now();
-    sync.dirty.add(STORE.active);
-    clearTimeout(sync.timer);
-    if (syncReady()) sync.timer = setTimeout(() => syncPush(), 4000);
-  }
+saveStore = function (names = STORE.active) {
+  const changed = (Array.isArray(names) ? names : [names]).filter(n => n && STORE.profiles[n]);
+  if (!sync.applying) changed.forEach(n => { STORE.profiles[n].updatedAt = Date.now(); });
   syncOrigSave();
+  if (sync.applying || !changed.length) return;
+  changed.forEach(n => sync.dirty.add(n));
+  clearTimeout(sync.timer);
+  if (syncReady()) sync.timer = setTimeout(() => syncPush(), 4000);
 };
-
 // === 匿名登入（Identity Toolkit），token 一小時過期就用 refreshToken 換 ===
 async function syncToken() {
   let a = null;
@@ -80,8 +79,15 @@ function syncMerge(local, remote) {
     keys.forEach(k => {
       const m = new Map();
       [...(local.mockExams?.[k] || []), ...(remote.mockExams?.[k] || [])].forEach(r => m.set(r.at, r));
-      out.mockExams[k] = [...m.values()].sort((a, b) => a.at - b.at).slice(-20);
+      out.mockExams[k] = [...m.values()].sort((a, b) => a.at - b.at).slice(-100);
     });
+  }
+  if (local.notebook || remote.notebook) {
+    out.notebook = { ...local.notebook };
+    for (const [id,n] of Object.entries(remote.notebook || {})) {
+      const old = out.notebook[id];
+      if (!old || n.updatedAt > old.updatedAt || n.updatedAt === old.updatedAt && n.deleted) out.notebook[id] = n;
+    }
   }
   out.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
   return out;
@@ -124,8 +130,9 @@ async function syncPush(keepalive = false) {
     for (const name of names) {
       const p = STORE.profiles[name];
       if (!p) continue;
-      await syncPatch(syncKidPath(code, name), { data: { stringValue: JSON.stringify(p) }, updatedAt: { integerValue: String(p.updatedAt || Date.now()) } }, keepalive);
-      sync.dirty.delete(name);
+      const sent = JSON.stringify(p);
+      await syncPatch(syncKidPath(code, name), { data: { stringValue: sent }, updatedAt: { integerValue: String(p.updatedAt || Date.now()) } }, keepalive);
+      if (JSON.stringify(STORE.profiles[name]) === sent) sync.dirty.delete(name);
     }
     const kids = [...new Set([...Object.keys(STORE.profiles)])];
     await syncPatch(`families/${code}`, { kids: { arrayValue: { values: kids.map(k => ({ stringValue: k })) } }, updatedAt: { integerValue: String(Date.now()) } }, keepalive);
@@ -134,7 +141,7 @@ async function syncPush(keepalive = false) {
   sync.busy = false;
 }
 // 首頁、家長模式拿到新資料就重畫（做題目到一半不打斷）
-const syncRefreshView = () => { if (/^#\/(parent|profile)?($|\/|\?)/.test(location.hash || "#/") && typeof route === "function") route(); };
+const syncRefreshView = () => { if (document.querySelector(".note-form")) return; if (/^#\/(parent|profile)?($|\/|\?)/.test(location.hash || "#/") && typeof route === "function") route(); };
 async function syncNow() { const changed = await syncPull(); if (changed) syncRefreshView(); return changed; }
 
 // === 家長模式：☁️ 雲端同步 ===
