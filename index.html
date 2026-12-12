@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#faf6ee" />
+<title>複習小幫手 📚</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E" />
+<link rel="prefetch" href="site.enc?v=af9f922344" />
+<!-- app.js?v=af9f922344 -->
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#faf6ee;font-family:system-ui,"Noto Sans TC",sans-serif;color:#2a2622}
+.box{width:min(86vw,360px);text-align:center;padding:28px 22px;background:#fff;border:1.5px solid #e6dccb;border-radius:22px}
+.icon{font-size:56px}h1{font-size:26px;margin:8px 0 18px}
+ruby{ruby-position:inter-character}rt{font-size:.45em;color:#3f3a34}
+input{width:100%;box-sizing:border-box;font-size:24px;padding:12px;border:2px solid #d8cfc0;border-radius:14px;text-align:center}
+button{margin-top:14px;width:100%;min-height:56px;font-size:22px;font-weight:800;padding:12px;border:0;border-radius:14px;background:#3d5fc9;color:#fff}
+.msg{min-height:30px;margin-top:10px;font-size:20px;font-weight:700;color:#c2306b}
+</style>
+</head>
+<body>
+<form class="box" id="f" hidden>
+<div class="icon">🔒</div><h1><ruby>請<rt>ㄑㄧㄥˇ</rt></ruby><ruby>輸<rt>ㄕㄨ</rt></ruby><ruby>入<rt>ㄖㄨˋ</rt></ruby><ruby>密<rt>ㄇㄧˋ</rt></ruby><ruby>碼<rt>ㄇㄚˇ</rt></ruby></h1>
+<input id="p" type="password" autocomplete="current-password" aria-label="密碼" />
+<button><ruby>進<rt>ㄐㄧㄣˋ</rt></ruby><ruby>入<rt>ㄖㄨˋ</rt></ruby></button>
+<div class="msg" id="m" role="status"></div>
+</form>
+<script>
+window.SITE_VER = "af9f922344";
+(function () {
+  var KEY = "kids-site:key", SALT = "hCBubXR3GPh5A9RVl8oSUQ==", ITER = 310000;
+  var T = {"opening":"<ruby>開<rt>ㄎㄞ</rt></ruby><ruby>啟<rt>ㄑㄧˇ</rt></ruby><ruby>中<rt>ㄓㄨㄥ</rt></ruby>…","wrong":"<ruby>密<rt>ㄇㄧˋ</rt></ruby><ruby>碼<rt>ㄇㄚˇ</rt></ruby><ruby>不<rt>ㄅㄨˊ</rt></ruby><ruby>對<rt>ㄉㄨㄟˋ</rt></ruby><ruby>喔<rt>ㄛ</rt></ruby>，<ruby>再<rt>ㄗㄞˋ</rt></ruby><ruby>試<rt>ㄕˋ</rt></ruby><ruby>一<rt>ㄧˊ</rt></ruby><ruby>次<rt>ㄘˋ</rt></ruby>","changed":"<ruby>密<rt>ㄇㄧˋ</rt></ruby><ruby>碼<rt>ㄇㄚˇ</rt></ruby><ruby>換<rt>ㄏㄨㄢˋ</rt></ruby><ruby>過<rt>ㄍㄨㄛˋ</rt></ruby><ruby>了<rt>˙ㄌㄜ</rt></ruby>，<ruby>請<rt>ㄑㄧㄥˇ</rt></ruby><ruby>再<rt>ㄗㄞˋ</rt></ruby><ruby>輸<rt>ㄕㄨ</rt></ruby><ruby>入<rt>ㄖㄨˋ</rt></ruby><ruby>一<rt>ㄧˊ</rt></ruby><ruby>次<rt>ㄘˋ</rt></ruby>"};
+  var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+  var f = document.getElementById("f"), p = document.getElementById("p"), m = document.getElementById("m");
+  var blob = fetch("site.enc?v=af9f922344").then(function (r) { if (!r.ok) throw 0; return r.text(); });
+  function open(raw) {
+    return Promise.all([blob, crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"])]).then(function (a) {
+      var d = b64(a[0].trim());
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: d.slice(0, 12) }, a[1], d.slice(12));
+    }).then(function (plain) {
+      var html = new TextDecoder().decode(plain);
+      document.open(); document.write(html); document.close();
+    });
+  }
+  function ask(msg) { f.hidden = false; m.innerHTML = msg || ""; p.focus(); }
+  var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved) open(b64(saved)).catch(function () { try { localStorage.removeItem(KEY); } catch (e) {} ask(T.changed); });
+  else ask();
+  f.onsubmit = function (e) {
+    e.preventDefault(); m.innerHTML = T.opening;
+    var enc = new TextEncoder();
+    crypto.subtle.importKey("raw", enc.encode(p.value), "PBKDF2", false, ["deriveBits"])
+      .then(function (k) { return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64(SALT), iterations: ITER }, k, 256); })
+      .then(function (bits) {
+        return open(bits).then(function () {
+          try { localStorage.setItem(KEY, btoa(String.fromCharCode.apply(null, new Uint8Array(bits)))); } catch (e) {}
+        });
+      })
+      .catch(function () { m.innerHTML = T.wrong; p.select(); });
+  };
+})();
+</script>
+</body>
+</html>
