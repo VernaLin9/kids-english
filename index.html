@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#faf6ee" />
 <title>複習小幫手 📚</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E" />
-<link rel="prefetch" href="site.enc?v=1de3ffb20d" />
-<!-- app.js?v=1de3ffb20d -->
+<link rel="prefetch" href="site.enc?v=fcf06430d2" />
+<!-- app.js?v=fcf06430d2 -->
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#faf6ee;font-family:system-ui,"Noto Sans TC",sans-serif;color:#2a2622}
 .box{width:min(86vw,360px);text-align:center;padding:28px 22px;background:#fff;border:1.5px solid #e6dccb;border-radius:22px}
@@ -27,13 +27,13 @@ button{margin-top:14px;width:100%;min-height:56px;font-size:22px;font-weight:800
 <div class="msg" id="m" role="status"></div>
 </form>
 <script>
-window.SITE_VER = "1de3ffb20d";
+window.SITE_VER = "fcf06430d2";
 (function () {
   var KEY = "kids-site:key", SALT = "hCBubXR3GPh5A9RVl8oSUQ==", ITER = 310000;
   var T = {"opening":"<ruby>開<rt>ㄎㄞ</rt></ruby><ruby>啟<rt>ㄑㄧˇ</rt></ruby><ruby>中<rt>ㄓㄨㄥ</rt></ruby>…","wrong":"<ruby>密<rt>ㄇㄧˋ</rt></ruby><ruby>碼<rt>ㄇㄚˇ</rt></ruby><ruby>不<rt>ㄅㄨˊ</rt></ruby><ruby>對<rt>ㄉㄨㄟˋ</rt></ruby><ruby>喔<rt>ㄛ</rt></ruby>，<ruby>再<rt>ㄗㄞˋ</rt></ruby><ruby>試<rt>ㄕˋ</rt></ruby><ruby>一<rt>ㄧˊ</rt></ruby><ruby>次<rt>ㄘˋ</rt></ruby>","changed":"<ruby>密<rt>ㄇㄧˋ</rt></ruby><ruby>碼<rt>ㄇㄚˇ</rt></ruby><ruby>換<rt>ㄏㄨㄢˋ</rt></ruby><ruby>過<rt>ㄍㄨㄛˋ</rt></ruby><ruby>了<rt>˙ㄌㄜ</rt></ruby>，<ruby>請<rt>ㄑㄧㄥˇ</rt></ruby><ruby>再<rt>ㄗㄞˋ</rt></ruby><ruby>輸<rt>ㄕㄨ</rt></ruby><ruby>入<rt>ㄖㄨˋ</rt></ruby><ruby>一<rt>ㄧˊ</rt></ruby><ruby>次<rt>ㄘˋ</rt></ruby>"};
   var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
   var f = document.getElementById("f"), p = document.getElementById("p"), m = document.getElementById("m");
-  var blob = fetch("site.enc?v=1de3ffb20d").then(function (r) { if (!r.ok) throw 0; return r.text(); });
+  var blob = fetch("site.enc?v=fcf06430d2").then(function (r) { if (!r.ok) throw 0; return r.text(); });
   function open(raw) {
     return Promise.all([blob, crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"])]).then(function (a) {
       var d = b64(a[0].trim());
